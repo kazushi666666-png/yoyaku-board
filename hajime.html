@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>予約席割りボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
@@ -1167,7 +1167,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261217e19';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261217e20';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1225,6 +1225,17 @@ body[data-tab="floor"] #floor{flex:0 1 auto!important;min-height:320px!important
 body[data-tab="floor"] .fwrap{overflow:visible!important}
 .card{white-space:nowrap!important;overflow:hidden!important}
 </style>
+
+<style id="e20">
+/* e20: kill WebView text inflation on every element (strongest form) */
+*{-webkit-text-size-adjust:none!important;text-size-adjust:none!important}
+/* e20: header buttons can never be pushed off-screen, on any tab */
+header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important}
+</style>
+<script>
+/* e20: visible build stamp so any screenshot proves which build is running */
+(function(){var BID='20261217e20';function add(){if(document.getElementById('bstamp'))return;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID;d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+</script>
 </body>
 </html>
 <script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="b6844e35-74d5-413d-a69e-13284eecd616" data-app-host="app.netlify.com" data-account-tier="personal"></script>
