@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>予約席割りボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 営業中に片手で見る道具。速く・太く・迷わない
    IDEA: 店のフロア図そのものが予約台帳
@@ -320,7 +320,7 @@ function showApp(){$('#lock').style.display='none';$('#app').classList.add('on')
 function lockNow(){try{localStorage.removeItem(LKEY+'_auth')}catch(e){}location.reload()}
 
 /* ---------- 状態 ---------- */
-const st={date:today(),svc:new Date().getHours()<16?'lunch':'dinner',moving:null,edit:false,tab:'list',ftime:'',calMonth:today().slice(0,7),calSvc:new Date().getHours()<16?'lunch':'dinner',popShown:false};
+const st={date:today(),svc:new Date().getHours()<16?'lunch':'dinner',moving:null,edit:false,tab:'floor',ftime:'',calMonth:today().slice(0,7),calSvc:new Date().getHours()<16?'lunch':'dinner',popShown:false};
 let first=true,purged=false;
 let layMig=false;
 async function onData(){
@@ -439,7 +439,7 @@ function render(){
  renderWarnP();renderPhoneToday();
  const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
  $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
- $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';
+ $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';document.body.dataset.tab=st.tab;
  if(st.tab==='cal')renderCal();
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
@@ -831,5 +831,23 @@ function sample(){
 DB.init();
 }
 </script>
+
+<style>
+/* === 2026-12-17 edit: readability + floor-first one-screen === */
+body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme: light){:root{--sub:#574f44}}
+.ch{font-size:calc(14.5px*var(--fit,1))}
+.ch b{font-size:calc(16px*var(--fit,1))}
+.tn{font-size:15px}
+@media (max-width:700px){
+ body[data-tab="floor"] #cards{display:none}
+ body[data-tab="floor"] #app{padding-bottom:20px}
+ body[data-tab="floor"] .tabs button{min-height:38px}
+ body[data-tab="floor"] .svc2{margin:4px 0}
+ body[data-tab="floor"] .tfilter{margin:2px 0}
+ body[data-tab="floor"] .ftools{margin:6px 0 4px}
+ body[data-tab="floor"] #floor{width:min(100%,calc((100dvh - 320px)*0.7));margin:0 auto}
+}
+</style>
 </body>
 </html>
