@@ -1127,5 +1127,15 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
   #vFloor{gap:4px}
 }
 </style>
+
+<style>
+/* === 2026-12-17 edit 14: force floor layout (app's own display rules were overriding) === */
+body[data-tab="floor"] #cards{display:none!important}
+body[data-tab="floor"] .tfilter{display:none!important}
+body[data-tab="floor"] .fnote{display:none!important}
+body[data-tab="floor"] header h1{display:none!important}
+#app.on{display:flex!important;flex-direction:column}
+#vFloor:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0}
+</style>
 </body>
 </html>
