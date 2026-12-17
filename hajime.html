@@ -1167,7 +1167,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261217e18';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261217e19';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1213,6 +1213,17 @@ body[data-tab="floor"] .tb{flex:0 1 auto!important}
 #vFloor .ch{font-size:calc(13.5px*var(--fit,1))!important;line-height:1.25!important;padding:3px 6px!important}
 #vFloor .ch b{font-size:calc(14.5px*var(--fit,1))!important}
 #vFloor .tn{font-size:13px!important}
+</style>
+
+<style id="e19">
+/* e19: stop WebView text inflation (LINE browser enlarges text on its own) */
+html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
+/* e19: floor tab - never squeeze the floor away; natural height, page may scroll */
+body[data-tab="floor"] #app{height:auto!important}
+body[data-tab="floor"] #vFloor{flex:0 1 auto!important}
+body[data-tab="floor"] #floor{flex:0 1 auto!important;min-height:320px!important}
+body[data-tab="floor"] .fwrap{overflow:visible!important}
+.card{white-space:nowrap!important;overflow:hidden!important}
 </style>
 </body>
 </html>
