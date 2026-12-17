@@ -898,20 +898,42 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
 #vPhone .ptWhen{font-weight:800}
 #vPhone .ptSub{color:var(--sub);font-size:14px}
 </style>
+
+<style>
+/* === 2026-12-17 edit 5: 22:15 top notice with today's phone-reservation count === */
+#phoneNotice{display:flex;gap:8px;align-items:center;background:var(--fire);color:#fff;font-weight:800;font-size:16.5px;padding:10px 12px;border-radius:0 0 12px 12px}
+#phoneNotice .pnTxt{flex:1}
+#phoneNotice .pnGo{background:#fff;color:var(--fire);border:0;border-radius:999px;padding:5px 14px;font-weight:800;font-size:14.5px;cursor:pointer}
+#phoneNotice .pnX{background:none;border:0;color:#fff;font-size:19px;font-weight:800;cursor:pointer;padding:2px 6px}
+</style>
 <script>
 (function(){
-  function due(){var n=new Date();return n.getHours()*60+n.getMinutes()>=22*60+15}
-  function check(){
-    if(!due())return;
-    var d=new Date().toDateString();
-    if(window.__ph2215===d)return;
-    window.__ph2215=d;
-    try{st.tab='phone';render()}catch(e){}
-  }
-  setInterval(check,30000);
-  check();
   var pl=document.querySelector('#phoneList');
   if(pl)pl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+  var dismissed=false;
+  function count(){
+    try{
+      return RES().filter(function(r){return r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()}).length;
+    }catch(e){return null}
+  }
+  function due(){var n=new Date();return n.getHours()*60+n.getMinutes()>=22*60+15}
+  function show(){
+    if(dismissed)return;
+    var app=document.querySelector('#app');if(!app)return;
+    var n=count();if(n===null)return;
+    var el=document.querySelector('#phoneNotice');
+    if(!el){
+      el=document.createElement('div');el.id='phoneNotice';
+      el.innerHTML='<span class="pnTxt"></span><button class="pnGo" type="button">見る</button><button class="pnX" type="button" aria-label="閉じる">×</button>';
+      app.insertBefore(el,app.firstChild);
+      el.querySelector('.pnGo').addEventListener('click',function(){try{st.tab='phone';render()}catch(e){}});
+      el.querySelector('.pnX').addEventListener('click',function(){dismissed=true;el.remove()});
+    }
+    el.querySelector('.pnTxt').textContent='本日の電話予約は'+n+'件です';
+  }
+  function check(){if(due())show()}
+  setInterval(check,30000);
+  check();
 })();
 </script>
 </body>
