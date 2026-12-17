@@ -79,7 +79,7 @@ header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
   <button class="btn" id="bHist">顧客・履歴</button>
   <button class="btn" id="bSet">設定</button>
 </header>
-<nav class="storesw"><a href="hajime.html" class="on">焼肉はじめ</a><a href="tsuzuki.html">焼肉つづき</a></nav>
+<nav class="storesw"><a class='on' href='/hajime'>焼肉はじめ</a><a href='/tsuzuki'>焼肉つづき</a></nav>
 <div class="bar">
   <button class="btn" id="dPrev" aria-label="前の日">◀</button>
   <input type="date" id="date" aria-label="日付"><span id="dow" style="font-weight:800"></span>
@@ -1147,5 +1147,35 @@ body[data-tab="floor"] #fnote{display:none!important}
   .ch b{font-size:calc(19.5px * var(--fit,1))}
 }
 </style>
+
+<style id="e16">
+/* e16: tabs fit one row (all tabs) */
+.tabs{display:flex!important;gap:6px!important;flex-wrap:nowrap!important}
+.tabs button{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;padding:6px 2px!important;min-height:38px!important;font-size:13.5px!important}
+/* e16: floor tab - compact the stack above the floor */
+body[data-tab="floor"] header{padding:6px 0 4px!important}
+body[data-tab="floor"] header .btn{min-height:36px!important;padding:4px 10px!important;font-size:14px!important}
+body[data-tab="floor"] .storesw{margin:0 0 6px!important}
+body[data-tab="floor"] .storesw a{min-height:36px!important;font-size:15px!important}
+body[data-tab="floor"] .bar{padding:4px 0!important}
+body[data-tab="floor"] .bar .btn{min-height:36px!important;padding:4px 10px!important}
+body[data-tab="floor"] #vFloor{gap:6px!important}
+body[data-tab="floor"] #vFloor .seg.svc2 button{min-height:36px!important;padding:2px 12px!important}
+body[data-tab="floor"] .ftools{margin:6px 0 4px!important}
+body[data-tab="floor"] .ftools h2{font-size:16px!important}
+body[data-tab="floor"] #app{padding-bottom:96px!important}
+</style>
+<script>
+/* e16 self-update: if a newer build is live, reload once */
+(function(){var BID='20261217e16';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
+</script>
+<script>
+/* e16 sizer: use the smaller sane viewport height so the app never extends past the visible area */
+(function(){function ah(){var a=document.querySelector('#app');if(!a)return;var ih=window.innerHeight||0,vh=window.visualViewport?window.visualViewport.height:0;var h=ih;if(vh>0&&vh>=ih*0.8)h=Math.min(ih,vh);else if(vh>ih)h=ih;if(h>0)a.style.height=h+'px';}
+if(window.visualViewport)visualViewport.addEventListener('resize',ah);window.addEventListener('resize',ah);window.addEventListener('orientationchange',ah);
+ah();setTimeout(ah,500);setTimeout(ah,1500);setTimeout(ah,3000);})();
+</script>
 </body>
 </html>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="b6844e35-74d5-413d-a69e-13284eecd616" data-app-host="app.netlify.com" data-account-tier="personal"></script>
