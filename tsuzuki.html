@@ -1232,7 +1232,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261217e25';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261217e26';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1267,6 +1267,30 @@ body[data-tab="floor"] #floor{flex:1!important;min-height:0!important}
 body[data-tab="floor"] .storesw a{min-height:36px!important}
 body[data-tab="floor"] .seg button{min-height:34px!important}
 body[data-tab="floor"] .tabs button{min-height:30px!important}
+</style>
+
+<style id="e26">
+/* e26: narrow true-scale (LINE) fit - header title must not eat the row */
+header h1{width:auto!important;flex:0 1 auto!important}
+body[data-tab] header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important}
+/* floor: no dvh squash - a solid tall floor so the boxes open up */
+body[data-tab="floor"] #app{height:auto!important;padding-left:6px!important;padding-right:6px!important}
+body[data-tab="floor"] #vFloor{flex:0 1 auto!important;min-height:0!important}
+body[data-tab="floor"] .fwrap{flex:0 1 auto!important;display:block!important}
+body[data-tab="floor"] #floor{flex:none!important;height:52dvh!important;min-height:400px!important}
+/* slimmer stack on the floor tab */
+#phoneNotice{font-size:15px!important;padding:8px 10px!important}
+body[data-tab="floor"] header{padding:4px 0!important}
+body[data-tab="floor"] .storesw a{min-height:38px!important;font-size:14px!important}
+body[data-tab="floor"] .bar{padding:2px 0!important}
+body[data-tab="floor"] .bar .btn{min-height:32px!important}
+body[data-tab="floor"] .card{font-size:11.5px!important;padding:4px 7px!important}
+body[data-tab="floor"] .card b{font-size:14px!important}
+body[data-tab="floor"] .tabs button{font-size:12px!important;min-height:30px!important}
+body[data-tab="floor"] .seg button{min-height:32px!important}
+body[data-tab="floor"] .tfilter{font-size:12px!important}
+body[data-tab="floor"] .ftools{margin:4px 0!important}
+body[data-tab="floor"] .ftools h2{font-size:15px!important}
 </style>
 </body>
 </html>
