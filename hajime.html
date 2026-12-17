@@ -671,7 +671,7 @@ function moveTo(rid,tid){
   vf.addEventListener('touchcancel',cancelAll);
   vf.addEventListener('click',function(e){if(Date.now()-lpAt<900){e.stopPropagation();e.preventDefault();lpAt=0}},true);
   vf.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-r]'))e.preventDefault()});
-})();
+})();(function(){function ah(){var a=document.querySelector('#app');if(a&&window.visualViewport)a.style.height=window.visualViewport.height+'px'}if(window.visualViewport)visualViewport.addEventListener('resize',ah);window.addEventListener('resize',ah);ah()})();
 /* レイアウト編集：ドラッグ */
 let drag=null;
 $('#floor').addEventListener('pointerdown',e=>{if(!st.edit)return;const el=e.target.closest('.tb');if(!el)return;
@@ -1084,6 +1084,28 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
   .tn{font-size:15.5px}
   .tn small{font-size:11px}
   .tb{padding:5px}
+}
+</style>
+
+<style>
+/* === 2026-12-17 edit 11: floor gets the screen (stack slimmed, chip lines tightened) === */
+@media (max-width:700px){
+  #app{padding-bottom:44px}
+  body[data-tab="floor"] header h1{display:none}
+  body[data-tab="floor"] #warn{font-size:12.5px;padding:5px 8px;line-height:1.3}
+  header .btn{padding:6px 4px;font-size:12.5px}
+  .storesw a{padding:4px 0;font-size:14.5px}
+  .bar .btn{padding:5px 8px}
+  #date{font-size:14px;padding:5px 4px}
+  .tabs button{padding:5px 9px;font-size:13.5px}
+  .seg button{padding:4px 0;font-size:14px}
+  .tfilter input{height:34px}
+  .tfilter .btn{padding:5px 8px;font-size:14px}
+  .ftools h2{font-size:14px}
+  #bAuto{padding:5px 8px;font-size:13px}
+  .ch .ph2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch{line-height:1.25}
+  .tb{gap:2px}
 }
 </style>
 </body>
