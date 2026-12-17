@@ -1232,7 +1232,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261217e24';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261217e25';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1253,6 +1253,20 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 <style id="e24">
 /* e24: people count in the same bold face as the name */
 .ch .l1 i{font-weight:900!important;color:var(--ink)!important;font-size:calc(14.5px*var(--fit,1))!important}
+</style>
+
+<style id="e25">
+/* e25: true-scale fit - bound the floor height so the auto-shrink can fit chips on one screen */
+body[data-tab="floor"] #app{height:100dvh!important}
+body[data-tab="floor"] #vFloor{flex:1!important;min-height:0!important}
+body[data-tab="floor"] .fwrap{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+body[data-tab="floor"] #floor{flex:1!important;min-height:0!important}
+#vFloor .ch{font-size:calc(12px*var(--fit,1))!important}
+#vFloor .ch b{font-size:calc(13px*var(--fit,1))!important}
+#vFloor .ch .l1 i{font-size:calc(13px*var(--fit,1))!important}
+body[data-tab="floor"] .storesw a{min-height:36px!important}
+body[data-tab="floor"] .seg button{min-height:34px!important}
+body[data-tab="floor"] .tabs button{min-height:30px!important}
 </style>
 </body>
 </html>
