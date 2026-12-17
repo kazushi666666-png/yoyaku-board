@@ -532,7 +532,7 @@ function fitFloor(){
  let fit=1;fl.style.setProperty('--fit','1');
  const over=()=>[...fl.querySelectorAll('.tb')].some(b=>b.scrollHeight>b.clientHeight+1);
  let g=0;
- while(over()&&fit>0.66&&g<12){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
+ while(over()&&fit>0.6&&g<14){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
 }
 
 /* ---------- 画面操作 ---------- */
@@ -1115,6 +1115,17 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
 .f-alrt{background:#ffdcdc;color:#c40000;font-weight:900}
 .points{color:#d40000}
 .ch .pts{color:#d40000}
+</style>
+
+<style>
+/* === 2026-12-17 edit 13: full phone/note on chips again; boxes get the space === */
+.ch .ph2{white-space:normal;overflow:visible;text-overflow:clip}
+@media (max-width:700px){
+  body[data-tab="floor"] .tfilter{display:none}
+  .ch{line-height:1.2}
+  .ch .ph2{font-size:.92em}
+  #vFloor{gap:4px}
+}
 </style>
 </body>
 </html>
