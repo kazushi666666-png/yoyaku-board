@@ -1022,5 +1022,32 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
   vf.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-r]'))e.preventDefault()});
 })();
 </script>
+
+<style>
+/* === 2026-12-17 edit 8: floor-first sizing, badge clearance, table-head fit === */
+.tn{flex-wrap:nowrap;gap:4px}
+.tn span{white-space:nowrap}
+.tn small{white-space:nowrap;letter-spacing:-.03em}
+@media (max-width:700px){
+  #app{box-sizing:border-box;padding-bottom:58px}
+  header h1{font-size:19px}
+  header .btn{flex:0 1 auto;padding:7px 6px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}
+  .storesw a{padding:5px 0;font-size:15px}
+  .bar .btn{padding:6px 9px}
+  #date{padding:6px 4px;font-size:14.5px}
+  #warn{font-size:14px;padding:7px 9px;line-height:1.35}
+  .tabs button{padding:6px 10px;font-size:14px}
+  .seg button{padding:6px 0;font-size:15px}
+  .svc2{margin:4px 0}
+  .tfilter input{height:38px;padding:4px 6px;font-size:15px}
+  .tfilter .btn{padding:7px 10px;font-size:14.5px}
+  .tfilter label{font-size:15px}
+  .ftools h2{font-size:15px}
+  #bAuto{padding:7px 10px;font-size:14px}
+  .tn{font-size:15.5px}
+  .tn small{font-size:11px}
+  .tb{padding:5px}
+}
+</style>
 </body>
 </html>
