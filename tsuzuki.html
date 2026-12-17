@@ -441,7 +441,8 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
  const endT=r=>{const m=/^(\d{1,2}):(\d{2})/.exec(r.time||'');if(!m||!r.stay)return'';let t=(+m[1])*60+(+m[2])+(+r.stay);t%=1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};const smkOf=s=>({'食べログ':'食','ホットペッパー':'ホ','ぐるなび':'ぐ','電話':'電'})[s]||'';
-const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r.source);const et=endT(r);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}${et?'〜'+et:''}</b>${smk?`<i class="smk">${smk}</i>`:''} <span class="nm">${esc(r.name)}</span> <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${alertOf(r.note)?`<i class="alrt">${esc(alertOf(r.note))}</i>`:''}${!pts&&discOf(r.note)?`<i class="pts">${esc(discOf(r.note))}</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}</button>`};
+const memoOf=n=>{let t=String(n||'').replace(/≪[^≫]*≫/g,'').replace(/お席のみのご予約/g,'').replace(/【[^】]*】/g,'').replace(/・?テーブル\d+[^／・、]*/g,'').replace(/紙台帳から取込[（(][^）)]*[）)]/g,'').replace(/^[\s／・、,，]+/,'').trim();return t.slice(0,26)};
+const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r.source);const et=endT(r);const al=alertOf(r.note);const dc=!pts?discOf(r.note):null;const memo=memoOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><span class="l1"><b>${esc(r.time)}${et?'〜'+et:''}</b><i>${esc(r.people)}名</i></span><span class="l2"><span class="nm">${esc(r.name)}</span>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}</span><span class="l3">${r.phone?`<i class="ph">${esc(r.phone)}</i>`:'<i class="ph"></i>'}${smk?`<i class="smk">${smk}</i>`:''}</span>${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${al?`<i class="alrt">${esc(al)}</i>`:''}${dc?`<i class="pts">${esc(dc)}</i>`:''}${memo?`<span class="l4">${esc(memo)}</span>`:''}</button>`};
  const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`:'';const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[5,6,7,[8,9]],[1,2,3,4,10]];const _used=new Set(_COLS.flat(2));$('#floor').innerHTML=_COLS.map(c=>`<div class="fcol">${c.map(n=>Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n])).join('')}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
  $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
@@ -1231,12 +1232,22 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261217e22';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261217e23';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
 /* e22: whiteboard-style source mark on floor chips */
 .ch .smk{display:inline-block;border:1.5px solid var(--fire);border-radius:50%;width:17px;height:17px;line-height:15px;text-align:center;font-size:10.5px;font-weight:800;color:var(--fire);margin-left:5px;font-style:normal;vertical-align:1px;background:#fff}
+</style>
+
+<style id="e23">
+/* e23: chip layout - time row / name row / phone+source row / memo row */
+.ch .l1{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.ch .l2{display:block}
+.ch .l3{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.ch .l3 .ph{color:var(--sub);font-style:normal}
+.ch .l4{display:block;color:var(--sub);font-size:calc(12px*var(--fit,1));border-top:1px dashed var(--line);margin-top:2px;padding-top:2px}
+.ch .smk{margin-left:0!important}
 </style>
 </body>
 </html>
