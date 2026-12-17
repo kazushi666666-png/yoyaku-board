@@ -532,7 +532,7 @@ function fitFloor(){
  let fit=1;fl.style.setProperty('--fit','1');
  const over=()=>[...fl.querySelectorAll('.tb')].some(b=>b.scrollHeight>b.clientHeight+1);
  let g=0;
- while(over()&&fit>0.5&&g<12){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
+ while(over()&&fit>0.66&&g<12){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
 }
 
 /* ---------- 画面操作 ---------- */
@@ -934,6 +934,64 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
   function check(){if(due())show()}
   setInterval(check,30000);
   check();
+})();
+</script>
+
+<style>
+/* === 2026-12-17 edit 6: compact header, bigger floor text, long-press move === */
+.ch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ch.pressing{filter:brightness(.88)}
+@media (max-width:700px){
+  header h1{font-size:21px}
+  header .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  header .btn{padding:9px 6px;font-size:15px;border-radius:10px}
+  .storesw{padding:7px 0;font-size:16px}
+  .bar{flex-wrap:nowrap;gap:6px}
+  .bar .btn{padding:8px 10px}
+  #date{font-size:15px;padding:8px 4px;min-width:0}
+  #dow{font-size:15px}
+  .cards{gap:6px;margin:8px 0}
+  .card{border-radius:12px;aspect-ratio:auto;padding:6px 2px}
+  .card b{font-size:19px}
+  .card span{font-size:11px;white-space:nowrap}
+  #warn{padding:8px 10px;font-size:15px}
+  .tabs button{padding:7px 11px;font-size:14.5px}
+  .seg button{padding:8px;font-size:15.5px}
+  .ftools{margin:6px 0 4px}
+  .ftools h2{font-size:16px}
+  .ch{font-size:calc(16.5px*var(--fit,1));padding:4px 7px}
+  .ch b{font-size:calc(18px*var(--fit,1))}
+  .tn{font-size:16.5px}
+  .tn small{font-size:12.5px}
+  .lk{font-size:13px}
+  .tb{overflow:auto}
+}
+</style>
+<script>
+(function(){
+  var vf=document.querySelector('#vFloor');if(!vf)return;
+  var timer=null,sx=0,sy=0,lpAt=0;
+  function cancel(){if(timer){clearTimeout(timer);timer=null}vf.querySelectorAll('.ch.pressing').forEach(function(c){c.classList.remove('pressing')})}
+  vf.addEventListener('pointerdown',function(e){
+    var c=e.target.closest('[data-r]');if(!c)return;
+    try{if(st.moving||st.edit)return}catch(err){return}
+    sx=e.clientX;sy=e.clientY;c.classList.add('pressing');
+    timer=setTimeout(function(){
+      timer=null;lpAt=Date.now();c.classList.remove('pressing');
+      var id=c.dataset.r;
+      try{
+        var r=DB.data.reservations[id];if(!r)return;
+        if(navigator.vibrate)navigator.vibrate(30);
+        st.edit=false;st.date=r.date;st.svc=svcOf(r.time);st.moving=id;st.tab='floor';render();
+        toast('移動モード：移動先の卓をタップしてください');
+      }catch(err){}
+    },550);
+  });
+  vf.addEventListener('pointermove',function(e){if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))cancel()});
+  vf.addEventListener('pointerup',cancel);
+  vf.addEventListener('pointercancel',cancel);
+  vf.addEventListener('click',function(e){if(Date.now()-lpAt<800){e.stopPropagation();e.preventDefault();lpAt=0}},true);
+  vf.addEventListener('contextmenu',function(e){if(e.target.closest('[data-r]'))e.preventDefault()});
 })();
 </script>
 </body>
