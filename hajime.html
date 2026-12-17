@@ -1167,15 +1167,26 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261217e16';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261217e17';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
 /* e16 sizer: use the smaller sane viewport height so the app never extends past the visible area */
-(function(){function ah(){var a=document.querySelector('#app');if(!a)return;var ih=window.innerHeight||0,vh=window.visualViewport?window.visualViewport.height:0;var h=ih;if(vh>0&&vh>=ih*0.8)h=Math.min(ih,vh);else if(vh>ih)h=ih;if(h>0)a.style.height=h+'px';}
+(function(){function ah(){var a=document.querySelector('#app');if(!a)return;var ih=window.innerHeight||0,vh=window.visualViewport?window.visualViewport.height:0;var h=ih;if(h>0)a.style.height=h+'px';}
 if(window.visualViewport)visualViewport.addEventListener('resize',ah);window.addEventListener('resize',ah);window.addEventListener('orientationchange',ah);
 ah();setTimeout(ah,500);setTimeout(ah,1500);setTimeout(ah,3000);})();
 </script>
+
+<style id="e17">
+/* e17: tabs wrap to two rows instead of overlapping */
+.tabs{flex-wrap:wrap!important}
+.tabs button{flex:1 1 28%!important;font-size:13px!important;padding:6px 2px!important}
+/* e17: floor tab - header buttons fit one row */
+body[data-tab="floor"] header{flex-wrap:nowrap!important}
+body[data-tab="floor"] header .btn{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;font-size:13px!important;padding:4px 4px!important}
+/* e17: floor tab - table boxes grow to fill the floor */
+body[data-tab="floor"] .tb{flex:1 1 0!important}
+</style>
 </body>
 </html>
 <script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="b6844e35-74d5-413d-a69e-13284eecd616" data-app-host="app.netlify.com" data-account-tier="personal"></script>
