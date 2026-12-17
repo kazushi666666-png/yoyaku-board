@@ -444,7 +444,7 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
  const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> ${esc(r.name)} <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
- $('#floor').innerHTML=L().tables.map(t=>`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}" style="left:${+t.x}%;top:${+t.y}%;width:${+t.w}%;height:${+t.h}%"><div class="tn">${esc(t.name)}<small>${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`).join('');
+ const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`:'';const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[2,1],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2));$('#floor').innerHTML=_COLS.map(c=>`<div class="fcol">${c.map(n=>Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n])).join('')}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
  $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
  {let phoneSeq=0;
@@ -847,6 +847,37 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
  body[data-tab="floor"] .tfilter{margin:2px 0}
  body[data-tab="floor"] .ftools{margin:6px 0 4px}
  body[data-tab="floor"] #floor{width:min(100%,calc((100dvh - 320px)*0.7));margin:0 auto}
+}
+</style>
+
+<style>
+/* === 2026-12-17 edit 2: staff-board style theme + column floor === */
+:root{--bg:#dde7da;--panel:#ffffff;--ink:#1c2a1e;--sub:#4c5b4f;--line:#a9bfae;--floor:#e9f1e4;--fire:#14532d;--fire2:#eef4ea}
+.storesw a{border-radius:99px}
+.tabs{border-bottom:0;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:0 0 auto;border:1.5px solid var(--line);border-radius:99px;background:var(--panel);color:var(--ink);min-height:40px;padding:0 14px;font-size:15px}
+.tabs button.on{background:#14532d;color:#fff;border-color:#14532d}
+#cards{display:flex;gap:8px}
+.card{flex:1;border-radius:99px;padding:6px 14px;display:flex;align-items:baseline;gap:8px}
+.card span{display:inline;font-size:15px;color:var(--ink)}
+.card b{font-size:19px}
+.btn.pri{background:#14532d;border-color:#14532d;color:#fff}
+.fwrap{overflow:hidden;border:0;background:transparent}
+#floor{position:static;aspect-ratio:auto;background:none;display:flex;gap:8px}
+.fcol{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.frowInCol{display:flex;gap:8px;flex:1;min-height:0}
+.frowInCol .tb{flex:1}
+.tb{position:static;flex:1;min-height:0;background:#f7fbf4;border:1.5px solid var(--line);border-radius:12px;box-shadow:none;overflow:hidden;padding:6px}
+.tn{border-bottom:1.5px dashed var(--line);padding-bottom:3px;margin-bottom:3px;color:var(--ink)}
+.tn small{font-weight:700;color:var(--sub)}
+.ch{background:#fff;border:1px solid var(--line)}
+@media (max-width:700px){
+ body[data-tab="floor"] #cards{display:flex}
+ body[data-tab="floor"] #floor{width:auto;margin:0}
+ body[data-tab="floor"] #app{display:flex;flex-direction:column;height:100dvh;padding-bottom:10px}
+ body[data-tab="floor"] #vFloor{display:flex;flex-direction:column;flex:1;min-height:0}
+ body[data-tab="floor"] .fwrap{flex:1;min-height:0;display:flex}
+ body[data-tab="floor"] #floor{flex:1;min-height:0}
 }
 </style>
 </body>
