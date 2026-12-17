@@ -532,7 +532,7 @@ function fitFloor(){
  let fit=1;fl.style.setProperty('--fit','1');
  const over=()=>[...fl.querySelectorAll('.tb')].some(b=>b.scrollHeight>b.clientHeight+1);
  let g=0;
- while(over()&&fit>0.6&&g<14){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
+ while(over()&&fit>0.5&&g<14){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
 }
 
 /* ---------- 画面操作 ---------- */
@@ -1167,7 +1167,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261217e17';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261217e18';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1186,6 +1186,33 @@ body[data-tab="floor"] header{flex-wrap:nowrap!important}
 body[data-tab="floor"] header .btn{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;font-size:13px!important;padding:4px 4px!important}
 /* e17: floor tab - table boxes grow to fill the floor */
 body[data-tab="floor"] .tb{flex:1 1 0!important}
+</style>
+
+<style id="e18">
+/* e18: floor tab - restore the full stack (cards / time filter / note / title), compact density */
+body[data-tab="floor"] #cards{display:flex!important}
+body[data-tab="floor"] .tfilter{display:flex!important;margin:2px 0!important}
+body[data-tab="floor"] header h1{display:block!important}
+body[data-tab="floor"] #fnote{display:block!important}
+header{flex-wrap:nowrap!important;padding:8px 0 6px!important}
+header h1{font-size:19px!important}
+header .btn{min-height:36px!important;padding:5px 8px!important;font-size:12.5px!important;white-space:nowrap!important}
+.storesw{margin:0 0 8px!important}
+.storesw a{min-height:40px!important;font-size:15px!important}
+.bar{padding:5px 0!important}
+.bar .btn{min-height:36px!important}
+#cards{margin:6px 0!important}
+.card{padding:5px 10px!important;font-size:12.5px!important}
+.card b{font-size:16px!important}
+.tabs{display:flex!important;flex-wrap:nowrap!important;gap:4px!important}
+.tabs button{flex:0 1 auto!important;min-width:0!important;font-size:12.5px!important;padding:6px 7px!important;min-height:34px!important;white-space:nowrap!important}
+.seg button{min-height:38px!important;padding:0 12px!important}
+.ftools{margin:8px 0 6px!important}
+.ftools h2{font-size:16px!important}
+body[data-tab="floor"] .tb{flex:0 1 auto!important}
+#vFloor .ch{font-size:calc(13.5px*var(--fit,1))!important;line-height:1.25!important;padding:3px 6px!important}
+#vFloor .ch b{font-size:calc(14.5px*var(--fit,1))!important}
+#vFloor .tn{font-size:13px!important}
 </style>
 </body>
 </html>
