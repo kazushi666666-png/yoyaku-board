@@ -392,7 +392,7 @@ const srcB=s=>`<span class="bdg ${SRC[s]||'s-etc'}">${esc(s||'その他')}</span
 const tel=p=>digits(p)?`<a class="tel" href="tel:${digits(p)}" onclick="event.stopPropagation()">${esc(p)}</a>`:'';
 /* ----- バージョン9追加ヘルパー（スタッフ版から移植） ----- */
 const pointsOf=note=>{const m=String(note||'').match(/ポイント利用\s*([\d,]+)\s*円分/);return m?m[1]:null};
-const noteHtml=r=>{const e=esc(r.note||'');return pointsOf(r.note)?e.replace(/(ポイント利用\s*[\d,]+\s*円分(?:\s*値引き)?)/,'<span class="points">$1</span>'):e};
+const noteHtml=r=>{let e=esc(r.note||'');e=e.replace(/(ポイント利用\s*[\d,]+\s*円分(?:\s*値引き)?)/,'<span class="points">$1</span>');e=e.replace(/([^／・、<>\s]{0,6}(?:割引|クーポン|値引き)[^／・、<>]{0,8}|\d+\s*[%％]\s*OFF)/gi,'<span class="points">$1</span>');return e};const alertOf=note=>{const n=String(note||'');const a=[];if(/BDプレート|バースデープレート/.test(n))a.push('🎂BDプレート');else if(/バースデー|誕生日/.test(n))a.push('🎂バースデー');if(/ケーキ/.test(n)&&!a.length)a.push('🎂ケーキあり');if(/アレルギー/.test(n))a.push('⚠アレルギー');if(/記念日/.test(n))a.push('記念日');return a.slice(0,2).join('・')};const discOf=note=>{const m=String(note||'').match(/[^／・、<>\s]{0,6}(?:割引|クーポン|値引き)[^／・、<>]{0,8}|\d+\s*[%％]\s*OFF/i);return m?m[0]:null};
 const provB=r=>r.provisional?'<span class="bdg f-prov">仮予約</span>':'';
 const puB=r=>r.phoneUnconfirmed?'<span class="bdg f-pu">電話番号未確認</span>':'';
 const tcB=r=>r.timeChange?'<span class="bdg f-tc">時間変更済み</span>':'';
@@ -440,14 +440,14 @@ function render(){
  if(st.tab==='cal')renderCal();
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
- const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> ${esc(r.name)} <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
+ const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> ${esc(r.name)} <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${alertOf(r.note)?`<i class="alrt">${esc(alertOf(r.note))}</i>`:''}${!pts&&discOf(r.note)?`<i class="pts">${esc(discOf(r.note))}</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
  const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`:'';const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[5,6,7,[8,9]],[1,2,3,4,10]];const _used=new Set(_COLS.flat(2));$('#floor').innerHTML=_COLS.map(c=>`<div class="fcol">${c.map(n=>Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n])).join('')}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
  $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
  {let phoneSeq=0;
  $('#list').innerHTML=rs.length?rs.map(r=>{const s=SS.get(r.id),t=tbl(r.table);const isPh=r.source==='電話';if(isPh)phoneSeq++;return `<button class="row${r.status==='キャンセル'||r.status==='ドタキャン'?' x':''}" data-r="${esc(r.id)}">
   <span class="t">${isPh?`<span class="seq">${phoneSeq}</span>`:''}${esc(r.time)}</span><span class="n">${esc(r.name)}<small>${esc(r.people)}名</small></span><span class="tb2">${r.table?esc(tname(r)):'未割当'}</span>
-  <span class="m">${srcB(r.source)}${tel(r.phone)}${r.status!=='予約'?`<span class="bdg f-ph">${STAT[r.status]}</span>`:''}${provB(r)}${puB(r)}${tcB(r)}${flags(s)}${r.staff?`<span class="bdg f-ph">受付 ${esc(r.staff)}</span>`:(r.source==='電話'?'<span class="bdg f-pu">受付：未記録</span>':'')}</span>
+  <span class="m">${srcB(r.source)}${tel(r.phone)}${r.status!=='予約'?`<span class="bdg f-ph">${STAT[r.status]}</span>`:''}${provB(r)}${puB(r)}${tcB(r)}${flags(s)}${alertOf(r.note)?`<span class="bdg f-alrt">${esc(alertOf(r.note))}</span>`:''}${r.staff?`<span class="bdg f-ph">受付 ${esc(r.staff)}</span>`:(r.source==='電話'?'<span class="bdg f-pu">受付：未記録</span>':'')}</span>
   ${r.note?`<span class="rm">${noteHtml(r)}</span>`:''}</button>`}).join(''):`<div class="empty">この日の${st.svc==='lunch'?'ランチ':'ディナー'}の予約はまだありません。<br><br><button class="btn pri" id="eNew">＋ 電話予約を書く</button>${RES().length?'':' <button class="btn" id="eSample">お試しデータを入れる</button>'}</div>`;}
  if(st.tab==='floor')requestAnimationFrame(fitFloor);
 }
@@ -1103,6 +1103,14 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
   .ch{line-height:1.25}
   .tb{gap:2px}
 }
+</style>
+
+<style>
+/* === 2026-12-17 edit 12: alerts (BD/allergy) + discounts in strong red === */
+.ch .alrt{display:block;font-style:normal;font-weight:900;color:#c40000;background:#ffdcdc;border-radius:4px;padding:0 4px;margin-top:2px}
+.f-alrt{background:#ffdcdc;color:#c40000;font-weight:900}
+.points{color:#d40000}
+.ch .pts{color:#d40000}
 </style>
 </body>
 </html>
