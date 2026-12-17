@@ -90,7 +90,7 @@ header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
 <div id="warn" hidden></div>
 <div id="warnP" hidden></div>
 <div id="phoneToday" hidden></div>
-<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="hist">顧客履歴</button></div>
+<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="hist">顧客履歴</button></div>
 
 <style>
 .ftools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
@@ -204,6 +204,7 @@ section[hidden]{display:none}
 @media(max-width:600px){.row .t{font-size:26px}.row .n{font-size:24px}.sum{margin-left:0;width:100%}header h1{width:100%}}
 </style>
 <section id="vList"><div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div><div id="list"></div></section>
+<section id="vPhone" hidden><div id="phoneList"></div></section>
 <section id="vCal" hidden>
 <div class="calHead"><button class="btn" id="calPrev">◀ 前月</button><span class="ym" id="calYm"></span><button class="btn" id="calNext">次月 ▶</button>
 <div class="seg" role="tablist"><button data-cs="lunch">ランチ</button><button data-cs="dinner">ディナー</button></div></div>
@@ -439,7 +440,7 @@ function render(){
  renderWarnP();renderPhoneToday();
  const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
  $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
- $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';document.body.dataset.tab=st.tab;
+ $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';document.body.dataset.tab=st.tab;
  if(st.tab==='cal')renderCal();
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
@@ -487,8 +488,8 @@ function maybeProvPopup(){
 function renderPhoneToday(){
  const el=$('#phoneToday');if(!el)return;
  const items=RES().filter(r=>r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()).sort((a,b)=>createdMs(a)-createdMs(b));
- el.hidden=!items.length;if(!items.length){el.innerHTML='';return}
- el.innerHTML=`<div class="ptHead">本日の電話予約（今日受けた分）${items.length}件</div>`+items.map((r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span>${provB(r)}<span class="ptSub">受付：${esc(r.staff||'未記録')}</span></button>`}).join('');
+ el.hidden=!items.length;if(!items.length){el.innerHTML='';const _pl0=$('#phoneList');if(_pl0)_pl0.innerHTML='<div class="empty">本日の電話予約はまだありません</div>';return}
+ el.innerHTML=`<div class="ptHead">本日の電話予約（今日受けた分）${items.length}件</div>`+items.map((r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span>${provB(r)}<span class="ptSub">受付：${esc(r.staff||'未記録')}</span></button>`}).join('');const _pl=$('#phoneList');if(_pl)_pl.innerHTML=el.innerHTML;
 }
 /* 空き状況カレンダー */
 function freeTablesSim(d,s){
@@ -888,5 +889,30 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
 #phoneToday .ptRow{padding:8px 0;font-size:16px}
 #phoneToday .ptWhen{font-size:16.5px}
 </style>
+
+<style>
+/* === 2026-12-17 edit 4: phone tab section; header panel retired === */
+#phoneToday{display:none!important}
+#vPhone .ptHead{font-weight:800;color:var(--ok);font-size:17px;margin:10px 0 4px}
+#vPhone .ptRow{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1.5px dashed var(--line);cursor:pointer;flex-wrap:wrap;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;font-size:16px}
+#vPhone .ptWhen{font-weight:800}
+#vPhone .ptSub{color:var(--sub);font-size:14px}
+</style>
+<script>
+(function(){
+  function due(){var n=new Date();return n.getHours()*60+n.getMinutes()>=22*60+15}
+  function check(){
+    if(!due())return;
+    var d=new Date().toDateString();
+    if(window.__ph2215===d)return;
+    window.__ph2215=d;
+    try{st.tab='phone';render()}catch(e){}
+  }
+  setInterval(check,30000);
+  check();
+  var pl=document.querySelector('#phoneList');
+  if(pl)pl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+})();
+</script>
 </body>
 </html>
