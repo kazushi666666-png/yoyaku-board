@@ -576,6 +576,102 @@ function moveTo(rid,tid){
  DB.set(`reservations/${rid}/history`,[...(r.history||[]),{at:Date.now(),msg:'席 '+(r.table?tname(r):'未割当')+'→'+t.name}]);DB.set(`reservations/${rid}/table`,tid);DB.set(`reservations/${rid}/tables`,null);DB.set(`reservations/${rid}/pinned`,true);st.moving=null;
  toast(clash?`${t.name}卓に移動（時間が重なっている予約があります）`:(+r.people>+t.cap?`${t.name}卓に移動（定員${t.cap}名を超えています）`:`${t.name}卓に移動しました`));render();
 }
+/* === 2026-12-17 edit 10: phone-tab rows, 22:15 notice, drag&drop (in-block) === */
+(function(){
+  var pl=document.querySelector('#phoneList');
+  if(pl)pl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+  var dismissed=false;
+  function pcount(){
+    return RES().filter(function(r){return r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()}).length;
+  }
+  function pdue(){var n=new Date();return n.getHours()*60+n.getMinutes()>=22*60+15}
+  function pshow(){
+    if(dismissed)return;
+    var app=document.querySelector('#app');if(!app)return;
+    var el=document.querySelector('#phoneNotice');
+    if(!el){
+      el=document.createElement('div');el.id='phoneNotice';
+      el.innerHTML='<span class="pnTxt"></span><button class="pnGo" type="button">見る</button><button class="pnX" type="button" aria-label="閉じる">×</button>';
+      app.insertBefore(el,app.firstChild);
+      el.querySelector('.pnGo').addEventListener('click',function(){st.tab='phone';render()});
+      el.querySelector('.pnX').addEventListener('click',function(){dismissed=true;el.remove()});
+    }
+    el.querySelector('.pnTxt').textContent='本日の電話予約は'+pcount()+'件です';
+  }
+  setInterval(function(){if(pdue())pshow()},30000);
+  if(pdue())pshow();
+
+  var vf=document.querySelector('#vFloor');if(!vf)return;
+  var HOLD=450,timer=null,chip=null,sx=0,sy=0,cx=0,cy=0,lastStart=0,lpAt=0,drag=null;
+  function clearPress(){if(timer){clearTimeout(timer);timer=null}if(chip){chip.classList.remove('pressing');chip=null}}
+  function beginDrag(c){
+    var id=c.dataset.r;if(!DB.data.reservations[id])return;
+    var g=c.cloneNode(true);
+    g.classList.remove('pressing');g.classList.add('dragGhost');
+    g.style.width=c.offsetWidth+'px';
+    document.body.appendChild(g);
+    drag={id:id,ghost:g,over:null};
+    c.classList.add('dragSrc');
+    moveGhost(cx,cy);
+    toast('移動先の卓まで引っ張って、離すと移動します');
+  }
+  function moveGhost(x,y){
+    if(!drag)return;
+    drag.ghost.style.left=x+'px';drag.ghost.style.top=y+'px';
+    var el=document.elementFromPoint(x,y);
+    var tb=el&&el.closest?el.closest('.tb'):null;
+    var una=el&&el.closest?el.closest('#una'):null;
+    var over=tb?('t:'+tb.dataset.t):(una?'una':null);
+    if(over!==drag.over){
+      drag.over=over;
+      vf.querySelectorAll('.dropHi').forEach(function(b){b.classList.remove('dropHi')});
+      if(tb)tb.classList.add('dropHi');
+      if(una)una.classList.add('dropHi');
+    }
+  }
+  function endDrag(commit){
+    if(!drag)return;
+    var d=drag;drag=null;
+    d.ghost.remove();
+    vf.querySelectorAll('.dragSrc').forEach(function(b){b.classList.remove('dragSrc')});
+    vf.querySelectorAll('.dropHi').forEach(function(b){b.classList.remove('dropHi')});
+    if(!commit||!d.over)return;
+    if(d.over==='una'){
+      DB.set('reservations/'+d.id+'/table',null);DB.set('reservations/'+d.id+'/tables',null);DB.set('reservations/'+d.id+'/pinned',true);render();toast('未割当に戻しました');
+      return;
+    }
+    moveTo(d.id,d.over.slice(2));
+  }
+  function start(e){
+    if(drag)return;
+    var c=e.target.closest?e.target.closest('[data-r]'):null;if(!c)return;
+    if(st.moving||st.edit)return;
+    var now=Date.now();if(now-lastStart<350)return;lastStart=now;
+    var p=(e.touches&&e.touches[0])||e;sx=p.clientX;sy=p.clientY;cx=sx;cy=sy;chip=c;c.classList.add('pressing');
+    timer=setTimeout(function(){
+      timer=null;lpAt=Date.now();c.classList.remove('pressing');
+      if(navigator.vibrate)navigator.vibrate(40);
+      beginDrag(c);
+    },HOLD);
+  }
+  function move(e){
+    var p=(e.touches&&e.touches[0])||e;cx=p.clientX;cy=p.clientY;
+    if(drag){moveGhost(cx,cy);if(e.cancelable)e.preventDefault();return}
+    if(timer&&(Math.abs(cx-sx)>10||Math.abs(cy-sy)>10))clearPress();
+  }
+  function up(){if(drag){lpAt=Date.now();endDrag(true)}clearPress()}
+  function cancelAll(){if(drag)endDrag(false);clearPress()}
+  vf.addEventListener('pointerdown',start);
+  vf.addEventListener('touchstart',start,{passive:true});
+  vf.addEventListener('pointermove',move);
+  vf.addEventListener('touchmove',move,{passive:false});
+  vf.addEventListener('pointerup',up);
+  vf.addEventListener('touchend',up);
+  vf.addEventListener('pointercancel',cancelAll);
+  vf.addEventListener('touchcancel',cancelAll);
+  vf.addEventListener('click',function(e){if(Date.now()-lpAt<900){e.stopPropagation();e.preventDefault();lpAt=0}},true);
+  vf.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-r]'))e.preventDefault()});
+})();
 /* レイアウト編集：ドラッグ */
 let drag=null;
 $('#floor').addEventListener('pointerdown',e=>{if(!st.edit)return;const el=e.target.closest('.tb');if(!el)return;
@@ -906,37 +1002,6 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
 #phoneNotice .pnGo{background:#fff;color:var(--fire);border:0;border-radius:999px;padding:5px 14px;font-weight:800;font-size:14.5px;cursor:pointer}
 #phoneNotice .pnX{background:none;border:0;color:#fff;font-size:19px;font-weight:800;cursor:pointer;padding:2px 6px}
 </style>
-<script>
-(function(){
-  var pl=document.querySelector('#phoneList');
-  if(pl)pl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
-  var dismissed=false;
-  function count(){
-    try{
-      return RES().filter(function(r){return r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()}).length;
-    }catch(e){return null}
-  }
-  function due(){var n=new Date();return n.getHours()*60+n.getMinutes()>=22*60+15}
-  function show(){
-    if(dismissed)return;
-    var app=document.querySelector('#app');if(!app)return;
-    var n=count();if(n===null)return;
-    var el=document.querySelector('#phoneNotice');
-    if(!el){
-      el=document.createElement('div');el.id='phoneNotice';
-      el.innerHTML='<span class="pnTxt"></span><button class="pnGo" type="button">見る</button><button class="pnX" type="button" aria-label="閉じる">×</button>';
-      app.insertBefore(el,app.firstChild);
-      el.querySelector('.pnGo').addEventListener('click',function(){try{st.tab='phone';render()}catch(e){}});
-      el.querySelector('.pnX').addEventListener('click',function(){dismissed=true;el.remove()});
-    }
-    el.querySelector('.pnTxt').textContent='本日の電話予約は'+n+'件です';
-  }
-  function check(){if(due())show()}
-  setInterval(check,30000);
-  check();
-})();
-</script>
-
 <style>
 /* === 2026-12-17 edit 6: compact header, bigger floor text, long-press move === */
 .ch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -995,83 +1060,6 @@ body{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu 
 .tb.dropHi{border-color:var(--warn);box-shadow:0 0 0 3px var(--warn)}
 #una.dropHi{outline:3px solid var(--warn);border-radius:10px}
 </style>
-<script>
-(function(){
-  var vf=document.querySelector('#vFloor');if(!vf)return;
-  var HOLD=450,timer=null,chip=null,sx=0,sy=0,cx=0,cy=0,lastStart=0,lpAt=0,drag=null;
-  function clearPress(){if(timer){clearTimeout(timer);timer=null}if(chip){chip.classList.remove('pressing');chip=null}}
-  function beginDrag(c){
-    var id=c.dataset.r,r=null;
-    try{r=DB.data.reservations[id]}catch(err){}
-    if(!r)return;
-    var g=c.cloneNode(true);
-    g.classList.remove('pressing');g.classList.add('dragGhost');
-    g.style.width=c.offsetWidth+'px';
-    document.body.appendChild(g);
-    drag={id:id,ghost:g,over:null};
-    c.classList.add('dragSrc');
-    moveGhost(cx,cy);
-    toast('移動先の卓まで引っ張って、離すと移動します');
-  }
-  function moveGhost(x,y){
-    if(!drag)return;
-    drag.ghost.style.left=x+'px';drag.ghost.style.top=y+'px';
-    var el=document.elementFromPoint(x,y);
-    var tb=el&&el.closest?el.closest('.tb'):null;
-    var una=el&&el.closest?el.closest('#una'):null;
-    var over=tb?('t:'+tb.dataset.t):(una?'una':null);
-    if(over!==drag.over){
-      drag.over=over;
-      vf.querySelectorAll('.dropHi').forEach(function(b){b.classList.remove('dropHi')});
-      if(tb)tb.classList.add('dropHi');
-      if(una)una.classList.add('dropHi');
-    }
-  }
-  function endDrag(commit){
-    if(!drag)return;
-    var d=drag;drag=null;
-    d.ghost.remove();
-    vf.querySelectorAll('.dragSrc').forEach(function(b){b.classList.remove('dragSrc')});
-    vf.querySelectorAll('.dropHi').forEach(function(b){b.classList.remove('dropHi')});
-    if(!commit||!d.over)return;
-    if(d.over==='una'){
-      try{DB.set('reservations/'+d.id+'/table',null);DB.set('reservations/'+d.id+'/tables',null);DB.set('reservations/'+d.id+'/pinned',true);render();toast('未割当に戻しました')}catch(err){}
-      return;
-    }
-    try{moveTo(d.id,d.over.slice(2))}catch(err){}
-  }
-  function start(e){
-    if(drag)return;
-    var c=e.target.closest?e.target.closest('[data-r]'):null;if(!c)return;
-    try{if(st.moving||st.edit)return}catch(err){return}
-    var now=Date.now();if(now-lastStart<350)return;lastStart=now;
-    var p=(e.touches&&e.touches[0])||e;sx=p.clientX;sy=p.clientY;cx=sx;cy=sy;chip=c;c.classList.add('pressing');
-    timer=setTimeout(function(){
-      timer=null;lpAt=Date.now();c.classList.remove('pressing');
-      if(navigator.vibrate)navigator.vibrate(40);
-      beginDrag(c);
-    },HOLD);
-  }
-  function move(e){
-    var p=(e.touches&&e.touches[0])||e;cx=p.clientX;cy=p.clientY;
-    if(drag){moveGhost(cx,cy);if(e.cancelable)e.preventDefault();return}
-    if(timer&&(Math.abs(cx-sx)>10||Math.abs(cy-sy)>10))clearPress();
-  }
-  function up(){if(drag){lpAt=Date.now();endDrag(true)}clearPress()}
-  function cancelAll(){if(drag)endDrag(false);clearPress()}
-  vf.addEventListener('pointerdown',start);
-  vf.addEventListener('touchstart',start,{passive:true});
-  vf.addEventListener('pointermove',move);
-  vf.addEventListener('touchmove',move,{passive:false});
-  vf.addEventListener('pointerup',up);
-  vf.addEventListener('touchend',up);
-  vf.addEventListener('pointercancel',cancelAll);
-  vf.addEventListener('touchcancel',cancelAll);
-  vf.addEventListener('click',function(e){if(Date.now()-lpAt<900){e.stopPropagation();e.preventDefault();lpAt=0}},true);
-  vf.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-r]'))e.preventDefault()});
-})();
-</script>
-
 <style>
 /* === 2026-12-17 edit 8: floor-first sizing, badge clearance, table-head fit === */
 .tn{flex-wrap:nowrap;gap:4px}
