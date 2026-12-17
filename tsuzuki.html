@@ -440,7 +440,7 @@ function render(){
  if(st.tab==='cal')renderCal();
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
- const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> ${esc(r.name)} <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${alertOf(r.note)?`<i class="alrt">${esc(alertOf(r.note))}</i>`:''}${!pts&&discOf(r.note)?`<i class="pts">${esc(discOf(r.note))}</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
+ const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> <span class="nm">${esc(r.name)}</span> <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${alertOf(r.note)?`<i class="alrt">${esc(alertOf(r.note))}</i>`:''}${!pts&&discOf(r.note)?`<i class="pts">${esc(discOf(r.note))}</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
  const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`:'';const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[5,6,7,[8,9]],[1,2,3,4,10]];const _used=new Set(_COLS.flat(2));$('#floor').innerHTML=_COLS.map(c=>`<div class="fcol">${c.map(n=>Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n])).join('')}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
  $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
@@ -667,7 +667,7 @@ function moveTo(rid,tid){
   vf.addEventListener('touchcancel',cancelAll);
   vf.addEventListener('click',function(e){if(Date.now()-lpAt<900){e.stopPropagation();e.preventDefault();lpAt=0}},true);
   vf.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-r]'))e.preventDefault()});
-})();(function(){function ah(){var a=document.querySelector('#app');if(a&&window.visualViewport)a.style.height=window.visualViewport.height+'px'}if(window.visualViewport)visualViewport.addEventListener('resize',ah);window.addEventListener('resize',ah);ah()})();
+})();(function(){function ah(){var a=document.querySelector('#app');if(!a)return;var h=window.innerHeight||0;if(window.visualViewport)h=Math.max(h,window.visualViewport.height);if(h>0)a.style.height=h+'px'}if(window.visualViewport)visualViewport.addEventListener('resize',ah);window.addEventListener('resize',ah);ah()})();
 /* レイアウト編集：ドラッグ */
 let drag=null;
 $('#floor').addEventListener('pointerdown',e=>{if(!st.edit)return;const el=e.target.closest('.tb');if(!el)return;
@@ -1132,6 +1132,16 @@ body[data-tab="floor"] .fnote{display:none!important}
 body[data-tab="floor"] header h1{display:none!important}
 #app.on{display:flex!important;flex-direction:column}
 #vFloor:not([hidden]){display:flex!important;flex-direction:column;flex:1;min-height:0}
+</style>
+
+<style>
+/* === 2026-12-17 edit 15: fnote by id, bigger names === */
+body[data-tab="floor"] #fnote{display:none!important}
+.ch .nm{font-weight:900;font-size:1.16em}
+@media (max-width:700px){
+  .ch{font-size:calc(17.5px * var(--fit,1))}
+  .ch b{font-size:calc(19.5px * var(--fit,1))}
+}
 </style>
 </body>
 </html>
