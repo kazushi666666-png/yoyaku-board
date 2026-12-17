@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>予約席割りボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 営業中に片手で見る道具。速く・太く・迷わない
+   IDEA: 店のフロア図そのものが予約台帳
+   PICTURE: 上から見たフロアに卓が並び、各卓に時刻と名前
+   COLOUR/TYPE: 炭色の地＋炭火オレンジ1色、M PLUS 1p
+   LAYOUT: ヘッダー → 日付・ランチ/ディナー → フロア → 時間順リスト */
+:root{--bg:#f4f1ec;--panel:#fff;--ink:#1d1a16;--sub:#6b645b;--line:#ddd5c9;--floor:#e9e3d9;--fire:#e8572a;--fire2:#fde7dc;--ok:#2f8f5b;--warn:#c62828;--gold:#a8770a;--gold2:#fff3cf}
+@media (prefers-color-scheme:dark){:root{--bg:#16130f;--panel:#211d18;--ink:#f3ede4;--sub:#a89f93;--line:#3a342c;--floor:#1b1814;--fire2:#3a2117;--gold:#f0c04a;--gold2:#3a3014}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.55 "M PLUS 1p","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{font-size:17px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;white-space:nowrap}
+.btn.pri{background:var(--fire);border-color:var(--fire);color:#fff}
+.btn.dan{color:var(--warn);border-color:var(--warn)}
+.bdg{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;line-height:1.5}
+.s-hp{background:#c8102e;color:#fff}.s-tb{background:#f39800;color:#fff}.s-gn{background:#b71c1c;color:#fff;outline:1.5px solid #fff3;}
+.s-tel{background:var(--sub);color:var(--bg)}.s-etc{background:var(--line);color:var(--ink)}
+.f-rep{background:var(--gold2);color:var(--gold);border:1.5px solid var(--gold)}
+.f-ns{background:#ffe1e1;color:var(--warn);border:1.5px solid var(--warn)}
+.f-cp{background:var(--warn);color:#fff}
+.f-ph{background:var(--line);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 110%,#5a2310 0%,#1a120c 55%,#110d0a 100%);color:#f3ede4}
+#lock form{width:min(360px,100%);text-align:center}
+#lock h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:800}
+#lock p{color:#c9bfb2;margin:0 0 28px}
+#lock input{text-align:center;font-size:24px;letter-spacing:.3em;background:#00000055;border-color:#ffffff33;color:#fff;margin-bottom:12px}
+#lock .btn{width:100%}
+#lock .err{color:#ff9b7d;min-height:24px;margin-top:10px}
+.ember{width:96px;height:56px;margin:0 auto 22px;display:block}
+</style>
+<section id="lock">
+  <form id="lockF" autocomplete="off">
+    <svg class="ember" viewBox="0 0 96 56" aria-hidden="true"><defs><radialGradient id="g" cx="50%" cy="80%"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#e8572a"/><stop offset="1" stop-color="#5a2310"/></radialGradient></defs><rect x="4" y="30" width="88" height="22" rx="6" fill="url(#g)"/><g stroke="#2a1a10" stroke-width="3"><line x1="4" y1="24" x2="92" y2="24"/><line x1="4" y1="16" x2="92" y2="16"/></g><g stroke="#f3ede4" stroke-width="2" stroke-linecap="round" opacity=".6"><path d="M30 12c-4-4 4-6 0-10"/><path d="M48 12c-4-4 4-6 0-10"/><path d="M66 12c-4-4 4-6 0-10"/></g></svg>
+    <h1 id="lockName">予約ボード</h1>
+    <p>パスワードを入れてください</p>
+    <input id="pw" type="password" inputmode="numeric" aria-label="パスワード" required>
+    <button class="btn pri" type="submit">入る</button>
+    <div class="err" id="lockErr"></div>
+  </form>
+</section>
+
+<style>
+#app{display:none;max-width:1240px;margin:0 auto;padding:0 max(2vw,10px) 80px}
+#app.on{display:block}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0 10px}
+header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1.5px solid var(--line)}
+.bar input[type=date]{width:auto;font-weight:700}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 18px;border:0;background:var(--panel);font-weight:800}
+.seg button.on{background:var(--fire);color:#fff}
+.sum{font-weight:700;color:var(--sub);margin-left:auto}
+.sum b{color:var(--ink);font-size:20px}
+.storesw{display:flex;gap:8px;margin:0 0 10px}.storesw a{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);font-weight:800;font-size:17px;color:var(--ink);text-decoration:none}.storesw a.on{background:var(--fire);border-color:var(--fire);color:#fff}
+
+</style>
+<div id="app">
+<header>
+  <h1 id="storeName">予約ボード</h1>
+  <button class="btn pri" id="bNew">＋ 電話予約</button>
+  <button class="btn" id="bImp">レストランボード取込</button>
+  <button class="btn" id="bHist">顧客・履歴</button>
+  <button class="btn" id="bSet">設定</button>
+</header>
+<nav class="storesw"><a href="tsuzuki.html" class="on">焼肉つづき</a><a href="hajime.html">焼肉はじめ</a></nav>
+<div class="bar">
+  <button class="btn" id="dPrev" aria-label="前の日">◀</button>
+  <input type="date" id="date" aria-label="日付"><span id="dow" style="font-weight:800"></span>
+  <button class="btn" id="dNext" aria-label="次の日">▶</button>
+  <button class="btn" id="dToday">今日</button>
+</div>
+<div id="cards"></div>
+<div id="warn" hidden></div>
+<div id="warnP" hidden></div>
+<div id="phoneToday" hidden></div>
+<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="hist">顧客履歴</button></div>
+
+<style>
+.ftools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+.ftools h2{font-size:18px;margin:0 auto 0 0}
+.mv{background:var(--fire);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mv .btn{color:var(--ink)}
+.fwrap{overflow-x:auto;border-radius:16px;border:1.5px solid var(--line)}
+#floor{position:relative;aspect-ratio:7/10;min-width:0;background:var(--floor);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:7.143% 5%}
+.tb{position:absolute;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px;overflow:auto;box-shadow:0 2px 0 var(--line);display:flex;flex-direction:column;gap:3px}
+.tb.tgt{border-color:var(--fire);box-shadow:0 0 0 3px var(--fire2);cursor:pointer}
+.tb.ed{touch-action:none;cursor:grab;border-style:dashed;border-color:var(--fire)}
+.tn{font-weight:800;font-size:14px;display:flex;justify-content:space-between;color:var(--sub)}
+.tn small{font-weight:500}
+.ch{display:block;text-align:left;width:100%;border:0;border-radius:7px;background:var(--fire2);padding:3px 6px;font-size:calc(13px*var(--fit,1));line-height:1.3;border-left:4px solid var(--fire)}
+.ch b{font-size:calc(14px*var(--fit,1));font-weight:800}
+.ch i{font-style:normal;color:var(--sub)}
+.ch.rep{border-left-color:var(--gold)}
+.ch.cp{border-left-color:var(--warn);background:#ffe1e1;color:#1d1a16}
+.ch.done{opacity:.45}
+.ch.ns{text-decoration:line-through;opacity:.5}
+.ch.lk{display:block;opacity:.55;border-left-style:dashed;font-size:12px;padding:3px 6px}
+.una{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.una .ch{width:auto}
+.una strong{color:var(--warn)}
+.note{font-size:13px;color:var(--sub);margin:6px 0}
+</style>
+<style>
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.card span{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.card b{font-size:24px;font-weight:800}
+.tabs{display:flex;border-bottom:2px solid var(--line);margin:6px 0 4px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;min-height:46px;font-size:16px;font-weight:800;color:var(--sub)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--fire)}
+#warn{background:#ffe1e1;color:var(--warn);border:1.5px solid var(--warn);border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0;cursor:pointer}
+.svc2{display:flex;width:100%;margin:10px 0}
+.svc2 button{flex:1;min-height:52px;font-size:17px}
+.tfilter{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.tfilter label{display:flex;gap:8px;align-items:center;font-weight:700}
+.tfilter input{width:auto}
+.none{color:var(--sub);font-size:13px}
+section[hidden]{display:none}
+</style>
+<style>
+/* ===== バージョン9で追加（スタッフ版から移植） ===== */
+#cards{grid-template-columns:repeat(4,1fr)}
+@media(max-width:600px){#cards{grid-template-columns:repeat(2,1fr)}}
+.f-prov{background:#5f3dc4;color:#fff}
+.f-tc{background:#5f3dc4;color:#fff}
+.f-pu{background:#ffe1e1;color:var(--warn);border:1.5px solid var(--warn)}
+.points{color:var(--warn);font-weight:800}
+.pointsBand{background:#fde8e8;color:#8f1212;border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:800}
+#warnP{background:#d9ff00;color:#191919;border:6px solid transparent;border-image:repeating-linear-gradient(45deg,#5f3dc4 0 14px,#d9ff00 14px 28px) 6;border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0;cursor:pointer}
+#warnP .big{font-size:19px;font-weight:800}
+#warnP .staffName{font-size:24px;font-weight:800;text-decoration:underline;color:#b42318}
+#warnP .delWarn{color:#b42318;font-weight:800}
+.shake{display:inline-block;animation:shk .5s infinite}
+@keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+#phoneToday{background:var(--panel);border:1.5px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;padding:8px 12px;margin:8px 0}
+#phoneToday .ptHead{font-weight:800;color:var(--ok)}
+#phoneToday .ptRow{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1.5px dashed var(--line);cursor:pointer;flex-wrap:wrap;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;color:inherit}
+.ptNo{background:var(--ok);color:#fff;border-radius:50%;width:1.5em;height:1.5em;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.ptSub{color:var(--sub);font-size:14px}
+.ptWhen{font-weight:800}
+.seq{display:inline-flex;align-items:center;justify-content:center;background:var(--ok);color:#fff;border-radius:50%;width:1.35em;height:1.35em;font-size:16px;font-weight:800;margin-right:6px;vertical-align:middle}
+.warnPop{background:#d9ff00;color:#191919;border-radius:14px;padding:16px;text-align:center;border:8px solid transparent;border-image:repeating-linear-gradient(45deg,#5f3dc4 0 16px,#d9ff00 16px 32px) 8}
+.warnPop .huge{font-size:24px;font-weight:800}
+.warnPop .staffName{font-size:32px;font-weight:800;color:#b42318}
+.warnPop .delWarnPop{color:#b42318;font-weight:800}
+.calHead{display:flex;gap:8px;align-items:center;margin:12px 0 6px;flex-wrap:wrap}
+.calHead .ym{font-weight:800;font-size:19px}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calDow{text-align:center;font-size:13px;color:var(--sub);font-weight:700;padding:2px 0}
+.calCell{border:1.5px solid var(--line);border-radius:10px;background:var(--panel);min-height:74px;padding:6px;cursor:pointer;font-size:13px;text-align:left;width:100%;color:var(--ink)}
+.calCell.dim{opacity:.38}
+.calCell.today{border-color:var(--fire);border-width:2.5px}
+.calCell .d{font-weight:800;font-size:16px}
+.calCell.free-ok{border-left:6px solid var(--ok)}
+.calCell.free-few{border-left:6px solid #b45309}
+.calCell.free-full{border-left:6px solid var(--warn)}
+.calCell .free{font-weight:800}
+.ch .pts{display:block;color:var(--warn);font-weight:800;font-style:normal}
+.ch .ph2{display:block;color:var(--sub);font-style:normal}
+.ch .tc2{display:inline-block;background:#5f3dc4;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;font-style:normal}
+</style>
+<section id="vFloor" hidden>
+<div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div>
+<div class="tfilter"><label>指定時刻<input type="time" id="ftime" step="900"></label><button class="btn" id="fall">全時間</button><span class="note">指定時刻の時点で埋まっている卓だけ表示します</span></div>
+<div class="ftools">
+  <h2>席の状況</h2>
+  <button class="btn" id="bAuto">自動割当やり直し</button>
+</div>
+<div id="mvBar"></div>
+<div class="fwrap"><div id="floor"></div></div>
+<div class="una" id="una"></div>
+<p class="note" id="fnote">予約をタップ → 詳細。「席を移動」で別の卓へ動かせます。動かした予約は自動割当で上書きされません。</p>
+</section>
+
+<style>
+#list{display:grid;gap:10px;margin-top:18px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.row .t{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.row .n{font-size:28px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.row .n small{font-size:16px;font-weight:700;color:var(--sub);margin-left:6px}
+.row .m{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row .tel{font-weight:700;color:var(--fire);text-decoration:none;font-size:17px;white-space:nowrap}
+.row .rm{grid-column:1/4;font-size:15px;background:var(--bg);border-radius:8px;padding:6px 10px;white-space:pre-wrap}
+.row .tb2{font-weight:800;font-size:15px;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.row.x{opacity:.45}
+.empty{padding:28px;text-align:center;color:var(--sub);border:1.5px dashed var(--line);border-radius:14px}
+@media(max-width:600px){.row .t{font-size:26px}.row .n{font-size:24px}.sum{margin-left:0;width:100%}header h1{width:100%}}
+</style>
+<section id="vList"><div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div><div id="list"></div></section>
+<section id="vCal" hidden>
+<div class="calHead"><button class="btn" id="calPrev">◀ 前月</button><span class="ym" id="calYm"></span><button class="btn" id="calNext">次月 ▶</button>
+<div class="seg" role="tablist"><button data-cs="lunch">ランチ</button><button data-cs="dinner">ディナー</button></div></div>
+<div class="calGrid" id="calDow"></div><div class="calGrid" id="calGrid"></div>
+<p class="note">空き卓数は、その時間帯で一番混む時点でも空いている卓の数です（仮予約は数えません）。日付をタップするとその日の席の状況へ移動します。</p>
+</section>
+</div>
+
+<style>
+#ov{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#ov[hidden]{display:none}
+#sh{background:var(--panel);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 28px}
+#sh h3{margin:0 0 12px;font-size:20px}
+.big{font-size:36px;font-weight:800;line-height:1.1}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fl label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--sub)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.acts .btn{flex:1 1 auto}
+.alert{border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700}
+.alert.cp{background:var(--warn);color:#fff}
+.alert.ns{background:#ffe1e1;color:var(--warn);border:1.5px solid var(--warn)}
+.alert.rep{background:var(--gold2);color:var(--gold);border:1.5px solid var(--gold)}
+.alert.ph{background:var(--bg)}
+.callb{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:14px;background:var(--ok);color:#fff;font-size:22px;font-weight:800;text-decoration:none;margin:12px 0}
+.memo{background:var(--bg);border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:17px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border-bottom:1.5px solid var(--line);padding:10px 0;text-align:left;background:none;border-left:0;border-right:0;border-top:0;width:100%}
+.hrow .nm{font-weight:800;font-size:18px}
+.hrow .ct{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/3}
+.hist{grid-column:1/3;font-size:14px;color:var(--sub)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{min-height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);padding:0 14px;font-weight:700}
+.chips button.on{background:var(--ink);color:var(--bg)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+table.pv{width:100%;border-collapse:collapse;font-size:14px}
+table.pv td,table.pv th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
+</style>
+<div id="ov" hidden><div id="sh" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+
+<script>
+// ▼ 複数スタッフのスマホで共有する場合はFirebaseの設定をここに貼る（シフトアプリと同じ要領）
+//   例: const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", databaseURL:"https://xxx.firebasedatabase.app", projectId:"..." };
+const FIREBASE_CONFIG = {apiKey:"AIzaSyBfIk7IU4BX619ngyKOoE51zJ893pJYVkc",authDomain:"yakiniku-shift.firebaseapp.com",databaseURL:"https://yakiniku-shift-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"yakiniku-shift",storageBucket:"yakiniku-shift.firebasestorage.app",messagingSenderId:"230372004048",appId:"1:230372004048:web:04228eabdd19e165200ed5"};
+const STORE_ID = 'tsuzuki'; // 店舗ごとに変える（例: hajime / tsuzuki / barikiya）
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const toMin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return (h||0)*60+(m||0)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nk=s=>String(s??'').normalize('NFKC');
+const digits=s=>nk(s).replace(/\D/g,'');
+const normName=s=>nk(s).replace(/[\s様]/g,'').replace(/[ァ-ン]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).toLowerCase();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const WD='日月火水木金土';
+const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return `${m}/${d}(${WD[new Date(y,m-1,d).getDay()]})`};
+const SRC={'ホットペッパー':'s-hp','食べログ':'s-tb','ぐるなび':'s-gn','電話':'s-tel','その他':'s-etc'};
+const STAT={'予約':'予約中','来店':'来店済','ドタキャン':'ドタキャン','キャンセル':'キャンセル'};
+
+const DEF_SET={storeName:'焼肉つづき',pwHash:'',lunchStart:'11:00',lunchEnd:'15:00',dinnerStart:'17:00',dinnerEnd:'23:00',stayLunch:60,stayDinner:120};
+const T=(id,name,cap,x,y,w,h)=>({id,name,cap,x,y,w,h});
+const DEF_LAYOUT={tables:[T('t5','5',8,4,6,40,21),T('t6','6',8,4,30,40,21),T('t7','7',8,4,53,40,21),T('t8','8',4,4,80,17,17),T('t9','9',4,25,80,17,17),T('t10','10',10,50,78,47,17),T('t4','4',4,56,60,30,17),T('t3','3',4,56,42,30,17),T('t2','2',4,56,24,30,17),T('t1','1',4,56,6,30,17)]};
+const COMBOS=[['t5','t6'],['t6','t7'],['t5','t6','t7']]; // 繋げて使える卓（自動割当で合体扱い）
+const T10_FIX=(typeof STORE_ID!=='undefined'&&STORE_ID==='tsuzuki')?10:null; // つづき10番卓の正しい定員は10名（2026-12-17ユーザー確定）。レイアウト移行で使う
+const rtabs=r=>r.tables&&r.tables.length?r.tables:(r.table?[r.table]:[]);
+const tname=r=>rtabs(r).map(id=>tbl(id)?.name||'').filter(Boolean).join('+');
+
+/* ---------- 保存（Firebase or この端末） ---------- */
+const LKEY='rb_'+STORE_ID;
+const DB={data:{reservations:{},layout:null,settings:null,archive:{},trash:{}},fb:null,
+ load(src){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.appendChild(s)})},
+ async init(){
+  if(FIREBASE_CONFIG){
+   try{
+    await this.load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await this.load('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);
+    this.fb=firebase.database().ref('yoyaku/'+STORE_ID);
+    this.fb.on('value',s=>{const v=s.val()||{};this.data={reservations:v.reservations||{},layout:v.layout||null,settings:v.settings||null,archive:v.archive||{},trash:v.trash||{}};onData()});
+    return;
+   }catch(e){toast('Firebaseにつながりません。この端末だけに保存します')}
+  }
+  try{Object.assign(this.data,JSON.parse(localStorage.getItem(LKEY)||'{}'))}catch(e){}
+  this.data.reservations||={};this.data.archive||={};this.data.trash||={};
+  onData();
+ },
+ set(path,val){
+  const p=path.split('/');let o=this.data;
+  for(let i=0;i<p.length-1;i++){if(o[p[i]]==null||typeof o[p[i]]!=='object')o[p[i]]={};o=o[p[i]]}
+  if(val==null)delete o[p[p.length-1]];else o[p[p.length-1]]=val;
+  if(this.fb)this.fb.child(path).set(val??null);
+  else{try{localStorage.setItem(LKEY,JSON.stringify(this.data))}catch(e){toast('保存できませんでした')}}
+ }
+};
+const S=()=>DB.data.settings||DEF_SET;
+const L=()=>DB.data.layout||DEF_LAYOUT;
+const RES=()=>Object.values(DB.data.reservations||{});
+
+/* ---------- ロック ---------- */
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rb:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=7;for(const c of 'rb:'+s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
+async function curHash(){return S().pwHash||await hash('0000')}
+async function authed(){try{const a=JSON.parse(localStorage.getItem(LKEY+'_auth')||'null');return a&&a.exp>Date.now()&&a.h===await curHash()}catch(e){return false}}
+$('#lockF').addEventListener('submit',async e=>{e.preventDefault();const h=await hash($('#pw').value);
+ if(h===await curHash()){try{localStorage.setItem(LKEY+'_auth',JSON.stringify({h,exp:Date.now()+12*3600e3}))}catch(e){}$('#pw').value='';showApp()}
+ else{$('#lockErr').textContent='パスワードが違います';$('#pw').select()}});
+function showApp(){$('#lock').style.display='none';$('#app').classList.add('on');render();maybeProvPopup()}
+function lockNow(){try{localStorage.removeItem(LKEY+'_auth')}catch(e){}location.reload()}
+
+/* ---------- 状態 ---------- */
+const st={date:today(),svc:new Date().getHours()<16?'lunch':'dinner',moving:null,edit:false,tab:'list',ftime:'',calMonth:today().slice(0,7),calSvc:new Date().getHours()<16?'lunch':'dinner',popShown:false};
+let first=true,purged=false;
+let layMig=false;
+async function onData(){
+ if(!DB.data.layout)DB.set('layout',clone(DEF_LAYOUT));
+ if(!layMig){layMig=true;if((DB.data.settings||{}).layoutV!==4){DB.set('layout',clone(DEF_LAYOUT));DB.set('settings/layoutV',4)}}
+ if(!DB.data.settings)DB.set('settings',clone(DEF_SET));
+ if(T10_FIX&&DB.data.layout){const lt=DB.data.layout.tables.find(t=>t.id==='t10');if(lt&&+lt.cap!==T10_FIX){const nl=clone(DB.data.layout);nl.tables.find(t=>t.id==='t10').cap=T10_FIX;DB.set('layout',nl)}}
+ if(!purged){purged=true;purge();purgeTrash();provMaint()}
+ $('#lockName').textContent=S().storeName;
+ if(first){first=false;if(await authed())showApp()}
+ else if($('#app').classList.contains('on'))render();
+}
+const svcOf=t=>toMin(t)<(toMin(S().lunchEnd)+toMin(S().dinnerStart))/2?'lunch':'dinner';
+const dayRes=(d,s)=>RES().filter(r=>r.date===d&&svcOf(r.time)===s).sort((a,b)=>toMin(a.time)-toMin(b.time)||String(a.name).localeCompare(b.name));
+const stay=s=>+(s==='lunch'?S().stayLunch:S().stayDinner)||90;
+const stayOf=r=>+r.stay>0?+r.stay:stay(svcOf(r.time));
+const tbl=id=>L().tables.find(t=>t.id===id);
+
+/* ---------- 日付を過ぎた予約は顧客データに回す ---------- */
+const akey=r=>(digits(r.phone)||'n')+'_'+normName(r.name).replace(/[.#$\[\]\/]/g,'_');
+function purge(){
+ const cut=today();let n=0;
+ for(const r of RES()){if(r.date>=cut)continue;
+  const k=akey(r),a=clone(DB.data.archive[k]||{name:r.name,phone:r.phone||'',visits:0,noshows:0,complaints:0,last:'',notes:[]});
+  if(r.status==='ドタキャン')a.noshows++;else if(r.status!=='キャンセル'){a.visits++;if(r.date>a.last)a.last=r.date}
+  if(r.complaint){a.complaints++;a.notes=[...(a.notes||[]),r.date+' '+(r.complaintNote||'')]}
+  DB.set('archive/'+k,a);DB.set('reservations/'+r.id,null);n++}
+ if(n)toast(`前日以前の予約${n}件を顧客データに移しました`);
+}
+
+/* ---------- 仮予約の期限切れ処理（スタッフ版から移植） ---------- */
+let provDone=false;
+function provMaint(){
+ if(provDone)return;provDone=true;const td=today();const targets=[];
+ for(const r of RES()){
+  if(!r.provisional||r.status!=='予約')continue;
+  let reason='';
+  if(r.date<td)reason='予約日を過ぎても未解決のため自動でゴミ箱へ移動';
+  else{
+   const cd=r.createdAt?ymd(new Date(+r.createdAt||Date.parse(r.createdAt))):null;
+   const days=Math.round((new Date(r.date+'T00:00:00')-new Date(td+'T00:00:00'))/864e5);
+   const span=cd?Math.round((new Date(r.date+'T00:00:00')-new Date(cd+'T00:00:00'))/864e5):99;
+   if(days<=7&&span>=7)reason='予約日の1週間前までに解決しなかったため自動でゴミ箱へ移動';
+  }
+  if(reason)targets.push([r,reason]);
+ }
+ for(const [r,reason] of targets){DB.set('trash/'+r.id,{...r,deletedAt:Date.now(),trashReason:reason,table:null,tables:null});DB.set('reservations/'+r.id,null)}
+ if(targets.length)toast(`期限を過ぎた仮予約${targets.length}件をゴミ箱へ移しました`);
+}
+
+/* ---------- リピーター判定 ---------- */
+function stats(r){
+ const p=digits(r.phone),n=normName(r.name);let v=0,ns=0,cp=0,ph=0;const notes=[];
+ if(p)for(const x of RES()){
+  if(x.id===r.id||!(x.date<r.date))continue;
+  const pm=digits(x.phone)===p;if(!pm)continue;
+  if(x.provisional)continue;
+  if(normName(x.name)===n){if(x.status==='ドタキャン')ns++;else if(x.status!=='キャンセル')v++;
+   if(x.complaint){cp++;notes.push(fmtD(x.date)+' '+(x.complaintNote||'内容未記入'))}}
+  else if(x.status!=='キャンセル')ph++;
+ }
+ const a=p&&DB.data.archive[akey(r)];
+ if(a){v+=a.visits||0;ns+=a.noshows||0;cp+=a.complaints||0;(a.notes||[]).forEach(t=>notes.push(t))}
+ return{v,ns,cp,ph,notes};
+}
+function flags(s){return (s.cp?`<span class="bdg f-cp">前回クレーム 謝罪</span>`:'')+(s.v?`<span class="bdg f-rep">リピーター ${s.v+1}回目</span>`:'')+(s.ns?`<span class="bdg f-ns">ドタキャン歴 ${s.ns}</span>`:'')+(s.ph&&!s.v?`<span class="bdg f-ph">同じ電話番号の来店あり</span>`:'')}
+const srcB=s=>`<span class="bdg ${SRC[s]||'s-etc'}">${esc(s||'その他')}</span>`;
+const tel=p=>digits(p)?`<a class="tel" href="tel:${digits(p)}" onclick="event.stopPropagation()">${esc(p)}</a>`:'';
+/* ----- バージョン9追加ヘルパー（スタッフ版から移植） ----- */
+const pointsOf=note=>{const m=String(note||'').match(/ポイント利用\s*([\d,]+)\s*円分/);return m?m[1]:null};
+const noteHtml=r=>{const e=esc(r.note||'');return pointsOf(r.note)?e.replace(/(ポイント利用\s*[\d,]+\s*円分(?:\s*値引き)?)/,'<span class="points">$1</span>'):e};
+const provB=r=>r.provisional?'<span class="bdg f-prov">仮予約</span>':'';
+const puB=r=>r.phoneUnconfirmed?'<span class="bdg f-pu">電話番号未確認</span>':'';
+const tcB=r=>r.timeChange?'<span class="bdg f-tc">時間変更済み</span>':'';
+const provOf=(name,phone,source)=>!String(name||'').trim()||(source==='電話'&&!String(phone||'').trim());
+const createdMs=r=>r.createdAt?(+r.createdAt||Date.parse(r.createdAt)):0;
+
+/* ---------- 自動割当 ---------- */
+function assign(d,s,full,dry){
+ const rs=dayRes(d,s).filter(r=>r.status!=='キャンセル'&&!r.provisional),busy={};
+ const keep=r=>r.table&&tbl(r.table)&&(full?r.pinned:true);
+ for(const r of rs)if(keep(r))for(const id of rtabs(r))(busy[id]||=[]).push({t:toMin(r.time),len:stayOf(r)});
+ const todo=rs.filter(r=>!keep(r)).sort((a,b)=>toMin(a.time)-toMin(b.time)||(b.people||0)-(a.people||0));
+ const units=[...L().tables.map(t=>({ids:[t.id],cap:+t.cap})),...COMBOS.filter(c=>c.every(id=>tbl(id))).map(c=>({ids:c,cap:c.reduce((a,id)=>a+(+tbl(id).cap||0),0)}))].sort((a,b)=>a.ids.length-b.ids.length||a.cap-b.cap);
+ const placeIn=(us,r,bonus)=>{const t0=toMin(r.time),p=+r.people||1,rlen=stayOf(r);
+  const u=us.find(u=>u.cap+bonus>=p&&u.ids.every(id=>!(busy[id]||[]).some(x=>t0<x.t+x.len&&x.t<t0+rlen)));
+  if(u)for(const id of u.ids)(busy[id]||=[]).push({t:t0,len:rlen});
+  return u||null};
+ const singles=units.filter(u=>u.ids.length===1),combos=units.filter(u=>u.ids.length>1);
+ const got=new Map();
+ for(const r of todo){let u=null;for(const [us,bonus] of [[singles,0],[singles,2],[combos,0],[combos,2]]){u=placeIn(us,r,bonus);if(u)break}if(u)got.set(r.id,u)}
+ let changed=0;const unassigned=[];
+ for(const r of todo){const u=got.get(r.id);const nt=u?u.ids[0]:null,nts=u&&u.ids.length>1?[...u.ids]:null;
+  if(!u)unassigned.push(r.id);
+  if(rtabs(r).join()!==(nts||(nt?[nt]:[])).join()){changed++;if(!dry){DB.set(`reservations/${r.id}/table`,nt);DB.set(`reservations/${r.id}/tables`,nts)}}}
+ return dry?{changed,unassigned,got}:changed;
+}
+
+/* ---------- 描画 ---------- */
+function render(){
+ assign(st.date,st.svc,false);
+ $('#storeName').textContent=S().storeName;
+ $('#date').value=st.date;$('#date').min=today();$('#date').max=addDays(today(),365);
+ document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.svc));
+ const rs=dayRes(st.date,st.svc),live=rs.filter(r=>r.status!=='キャンセル'&&r.status!=='ドタキャン');
+ const un=rs.filter(r=>!r.table&&r.status!=='キャンセル');
+ const act=rs.filter(r=>(r.status==='予約'||r.status==='来店')&&!r.provisional);
+ $('#cards').innerHTML=`<div class="card"><span>有効な予約</span><b>${act.length}組</b></div><div class="card"><span>予約人数</span><b>${act.reduce((a,r)=>a+(+r.people||0),0)}名</b></div><div class="card"><span>席未割り当て</span><b>${act.filter(r=>!r.table).length}組</b></div><div class="card"><span>仮予約</span><b>${rs.filter(r=>r.provisional&&r.status==='予約').length}組</b></div>`;
+ const wu=weekUnassigned();window._wu=wu;
+ $('#warn').hidden=!wu.length;
+ if(wu.length)$('#warn').textContent=`⚠ 1週間以内に席を割り当てできない予約が ${wu.length}件 あります（タップで確認）`;
+ renderWarnP();renderPhoneToday();
+ const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
+ $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
+ $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';
+ if(st.tab==='cal')renderCal();
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
+ const SS=new Map(rs.map(r=>[r.id,stats(r)]));
+ const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><b>${esc(r.time)}</b> ${esc(r.name)} <i>${esc(r.people)}名</i>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${r.phone?`<i class="ph2">${esc(r.phone)}</i>`:''}${r.note?`<i class="ph2">${esc(String(r.note).slice(0,30))}</i>`:''}</button>`};
+ $('#floor').innerHTML=L().tables.map(t=>`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}" style="left:${+t.x}%;top:${+t.y}%;width:${+t.w}%;height:${+t.h}%"><div class="tn">${esc(t.name)}<small>${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`).join('');
+ $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
+ $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
+ {let phoneSeq=0;
+ $('#list').innerHTML=rs.length?rs.map(r=>{const s=SS.get(r.id),t=tbl(r.table);const isPh=r.source==='電話';if(isPh)phoneSeq++;return `<button class="row${r.status==='キャンセル'||r.status==='ドタキャン'?' x':''}" data-r="${esc(r.id)}">
+  <span class="t">${isPh?`<span class="seq">${phoneSeq}</span>`:''}${esc(r.time)}</span><span class="n">${esc(r.name)}<small>${esc(r.people)}名</small></span><span class="tb2">${r.table?esc(tname(r)):'未割当'}</span>
+  <span class="m">${srcB(r.source)}${tel(r.phone)}${r.status!=='予約'?`<span class="bdg f-ph">${STAT[r.status]}</span>`:''}${provB(r)}${puB(r)}${tcB(r)}${flags(s)}${r.staff?`<span class="bdg f-ph">受付 ${esc(r.staff)}</span>`:(r.source==='電話'?'<span class="bdg f-pu">受付：未記録</span>':'')}</span>
+  ${r.note?`<span class="rm">${noteHtml(r)}</span>`:''}</button>`}).join(''):`<div class="empty">この日の${st.svc==='lunch'?'ランチ':'ディナー'}の予約はまだありません。<br><br><button class="btn pri" id="eNew">＋ 電話予約を書く</button>${RES().length?'':' <button class="btn" id="eSample">お試しデータを入れる</button>'}</div>`;}
+ if(st.tab==='floor')requestAnimationFrame(fitFloor);
+}
+
+/* ---------- バージョン9追加機能（スタッフ版から移植） ---------- */
+/* 仮予約の警告バナー／ポップアップ／一覧 */
+const provItems=()=>RES().filter(r=>r.provisional&&r.status==='予約'&&r.date>=today()&&r.date<=addDays(today(),14)).sort((a,b)=>a.date.localeCompare(b.date)||toMin(a.time)-toMin(b.time));
+function renderWarnP(){
+ const items=provItems(),el=$('#warnP');
+ el.hidden=!items.length;if(!items.length){el.innerHTML='';return}
+ const names=[...new Set(items.map(r=>r.staff||'未記録'))];
+ el.innerHTML=`<span class="shake">⚠</span> <span class="big">解決してますか？？</span> 担当：<span class="staffName">${esc(names.join('・'))}</span> さん、<span class="big">まだ未解決ですよ！！</span>（仮予約 ${items.length}件）タップで確認 <span class="delWarn">仮予約は1週間前までに解決しないと自動で削除されてしまいますよ！！</span>`;
+}
+function openProvList(){
+ const items=RES().filter(r=>r.provisional&&r.status==='予約').sort((a,b)=>a.date.localeCompare(b.date)||toMin(a.time)-toMin(b.time));
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>仮予約（未解決）</h3><button class="btn" data-x>閉じる</button></div>
+ <p class="note">名前・電話番号などの確認が済んでいない予約です。内容がそろったら詳細から「本予約にする」を押してください。予約日の1週間前までに解決しない仮予約と、予約日を過ぎた仮予約は、自動でゴミ箱へ移ります。</p>
+ <div>${items.length?items.map(r=>`<div class="hrow"><span class="nm">${esc(r.name||'（名前未確認）')} 様</span><span>${fmtD(r.date)} ${esc(r.time)}</span>
+ <span class="ct"><span class="bdg f-ph">${esc(r.people)}名</span><span class="bdg f-ph">${esc(r.source||'')}</span>${puB(r)}${r.staff?`<span class="bdg f-ph">受付 ${esc(r.staff)}</span>`:''}</span>
+ <span class="ct"><button class="btn" data-j="${esc(r.id)}">この予約を開く</button></span></div>`).join(''):'<div class="empty">仮予約はありません</div>'}</div>`);
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const r=DB.data.reservations[b.dataset.j];if(!r)return;st.date=r.date;st.svc=svcOf(r.time);st.tab='list';close();render();openDetail(r.id)});
+}
+function maybeProvPopup(){
+ if(st.popShown)return;const items=provItems();if(!items.length)return;st.popShown=true;
+ const names=[...new Set(items.map(r=>r.staff||'未記録'))];
+ sheet(`<div class="warnPop"><div style="font-size:34px"><span class="shake">⚠</span></div>
+ <div class="huge">解決してますか？？</div><div class="staffName">${esc(names.join('・'))}</div><div class="huge">まだ未解決ですよ！！</div>
+ <p>仮予約が ${items.length} 件あります（2週間以内の予約）。</p>
+ <p class="delWarnPop">仮予約は予約日の1週間前までに解決しないと、自動で削除されてしまいますよ！！</p>
+ <div class="acts" style="justify-content:center"><button class="btn pri" id="wpOk">確認する</button><button class="btn" data-x>あとで</button></div></div>`);
+ $('#wpOk').onclick=()=>openProvList();
+}
+/* 本日の電話予約パネル */
+function renderPhoneToday(){
+ const el=$('#phoneToday');if(!el)return;
+ const items=RES().filter(r=>r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()).sort((a,b)=>createdMs(a)-createdMs(b));
+ el.hidden=!items.length;if(!items.length){el.innerHTML='';return}
+ el.innerHTML=`<div class="ptHead">本日の電話予約（今日受けた分）${items.length}件</div>`+items.map((r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span>${provB(r)}<span class="ptSub">受付：${esc(r.staff||'未記録')}</span></button>`}).join('');
+}
+/* 空き状況カレンダー */
+function freeTablesSim(d,s){
+ const sim=assign(d,s,false,true),got=sim.got||new Map(),evs=[];
+ for(const r of dayRes(d,s)){
+  if(r.provisional||!(r.status==='予約'||r.status==='来店'))continue;
+  const ids=got.has(r.id)?got.get(r.id).ids:(r.table?rtabs(r):[]);
+  if(!ids.length)continue;
+  const t0=toMin(r.time),len=stayOf(r);
+  for(const id of ids){evs.push({t:t0,id:id,d:1});evs.push({t:t0+len,id:id,d:-1})}
+ }
+ evs.sort((a,b)=>a.t-b.t||a.d-b.d);
+ const cur={};let mx=0;
+ for(const e of evs){cur[e.id]=(cur[e.id]||0)+e.d;const used=Object.keys(cur).filter(k=>cur[k]>0).length;if(used>mx)mx=used}
+ return L().tables.length-mx;
+}
+function renderCal(){
+ const parts=st.calMonth.split('-'),y=+parts[0],m=+parts[1];
+ $('#calYm').textContent=`${y}年${m}月（${st.calSvc==='lunch'?'ランチ':'ディナー'}）`;
+ document.querySelectorAll('[data-cs]').forEach(b=>b.classList.toggle('on',b.dataset.cs===st.calSvc));
+ $('#calDow').innerHTML=['日','月','火','水','木','金','土'].map(d=>`<div class="calDow">${d}</div>`).join('');
+ const sd=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate(),pdim=new Date(y,m-1,0).getDate();
+ let html='';
+ for(let i=0;i<42;i++){
+  let dn,ds,dim2=false;
+  if(i<sd){dn=pdim-sd+1+i;const pm=m-1<1?12:m-1,py=m-1<1?y-1:y;ds=`${py}-${pad(pm)}-${pad(dn)}`;dim2=true}
+  else if(i>=sd+dim){dn=i-sd-dim+1;const nm=m+1>12?1:m+1,ny=m+1>12?y+1:y;ds=`${ny}-${pad(nm)}-${pad(dn)}`;dim2=true}
+  else{dn=i-sd+1;ds=`${y}-${pad(m)}-${pad(dn)}`}
+  const rs=dayRes(ds,st.calSvc).filter(r=>!r.provisional&&(r.status==='予約'||r.status==='来店'));
+  const free=freeTablesSim(ds,st.calSvc),cls=free<=0?'free-full':free<=2?'free-few':'free-ok';
+  html+=`<button type="button" class="calCell ${cls}${dim2?' dim':''}${ds===today()?' today':''}" data-d="${ds}"><span class="d">${dn}</span><br>${rs.length}組 ${rs.reduce((a,r)=>a+(+r.people||0),0)}名<br><span class="free">空き ${free}卓</span></button>`;
+  if(i>=sd+dim&&(i+1)%7===0&&i>34)break;
+ }
+ $('#calGrid').innerHTML=html;
+ $('#calGrid').querySelectorAll('.calCell').forEach(c=>c.onclick=()=>{st.date=c.dataset.d;st.svc=st.calSvc;st.tab='floor';render()});
+}
+/* フロアの文字サイズ自動フィット */
+function fitFloor(){
+ const fl=$('#floor');if(!fl||st.tab!=='floor')return;
+ let fit=1;fl.style.setProperty('--fit','1');
+ const over=()=>[...fl.querySelectorAll('.tb')].some(b=>b.scrollHeight>b.clientHeight+1);
+ let g=0;
+ while(over()&&fit>0.5&&g<12){fit=Math.round((fit-0.06)*100)/100;fl.style.setProperty('--fit',String(fit));g++}
+}
+
+/* ---------- 画面操作 ---------- */
+$('#date').addEventListener('change',e=>{if(e.target.value){st.date=e.target.value;render()}});
+$('#dPrev').onclick=()=>{st.date=addDays(st.date,-1);render()};
+$('#dNext').onclick=()=>{st.date=addDays(st.date,1);render()};
+$('#dToday').onclick=()=>{st.date=today();render()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{st.svc=b.dataset.s;render()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='hist'){openHist();return}st.tab=b.dataset.tab;render()});
+$('#ftime').addEventListener('change',e=>{st.ftime=e.target.value||'';render()});
+$('#fall').onclick=()=>{st.ftime='';render()};
+$('#warn').onclick=openWeekUnassigned;
+$('#warnP').onclick=openProvList;
+$('#phoneToday').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+$('#calPrev').onclick=()=>{const p=st.calMonth.split('-'),d=new Date(+p[0],+p[1]-2,1);st.calMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderCal()};
+$('#calNext').onclick=()=>{const p=st.calMonth.split('-'),d=new Date(+p[0],+p[1],1);st.calMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderCal()};
+document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{st.calSvc=b.dataset.cs;renderCal()});
+$('#bAuto').onclick=()=>{const n=assign(st.date,st.svc,true);toast(n?`${n}件の席を組み直しました（手で動かした予約はそのまま）`:'変更はありません');render()};
+$('#bNew').onclick=()=>openForm();
+$('#bImp').onclick=openImport;$('#bHist').onclick=openHist;$('#bSet').onclick=openSet;
+document.addEventListener('click',e=>{const id=e.target.id;
+ if(id==='mvX'){st.moving=null;render()}
+ if(id==='edX'){st.edit=false;render()}
+ if(id==='addT'){const ts=L().tables;const n=ts.length+1;ts.push({id:'t'+uid(),name:String(n),cap:4,x:40,y:40,w:16,h:20});DB.set('layout',L());render()}
+ if(id==='toUna'){DB.set(`reservations/${st.moving}/table`,null);DB.set(`reservations/${st.moving}/tables`,null);DB.set(`reservations/${st.moving}/pinned`,true);st.moving=null;render()}
+ if(id==='eNew')openForm();
+ if(id==='eSample')sample();
+});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+$('#una').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+$('#floor').addEventListener('click',e=>{
+ if(st.edit)return;
+ const tb=e.target.closest('.tb');
+ if(st.moving&&tb){moveTo(st.moving,tb.dataset.t);return}
+ const c=e.target.closest('[data-r]');if(c)openDetail(c.dataset.r);
+});
+function moveTo(rid,tid){
+ const r=DB.data.reservations[rid],t=tbl(tid);if(!r||!t)return;
+ const t0=toMin(r.time),len=stayOf(r);
+ const clash=RES().some(x=>x.id!==rid&&rtabs(x).includes(tid)&&x.date===r.date&&x.status!=='キャンセル'&&t0<toMin(x.time)+stayOf(x)&&toMin(x.time)<t0+len);
+ DB.set(`reservations/${rid}/history`,[...(r.history||[]),{at:Date.now(),msg:'席 '+(r.table?tname(r):'未割当')+'→'+t.name}]);DB.set(`reservations/${rid}/table`,tid);DB.set(`reservations/${rid}/tables`,null);DB.set(`reservations/${rid}/pinned`,true);st.moving=null;
+ toast(clash?`${t.name}卓に移動（時間が重なっている予約があります）`:(+r.people>+t.cap?`${t.name}卓に移動（定員${t.cap}名を超えています）`:`${t.name}卓に移動しました`));render();
+}
+/* レイアウト編集：ドラッグ */
+let drag=null;
+$('#floor').addEventListener('pointerdown',e=>{if(!st.edit)return;const el=e.target.closest('.tb');if(!el)return;
+ const t=tbl(el.dataset.t);drag={el,t,sx:e.clientX,sy:e.clientY,ox:+t.x,oy:+t.y,R:$('#floor').getBoundingClientRect(),moved:false};el.setPointerCapture(e.pointerId);e.preventDefault()});
+$('#floor').addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(!drag.moved)return;
+ drag.t.x=clamp(drag.ox+dx/drag.R.width*100,0,100-drag.t.w);drag.t.y=clamp(drag.oy+dy/drag.R.height*100,0,100-drag.t.h);drag.el.style.left=drag.t.x+'%';drag.el.style.top=drag.t.y+'%'});
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.moved){d.t.x=Math.round(d.t.x*2)/2;d.t.y=Math.round(d.t.y*2)/2;DB.set('layout',L())}else openTable(d.t.id)};
+$('#floor').addEventListener('pointerup',endDrag);$('#floor').addEventListener('pointercancel',endDrag);
+
+/* ---------- シート ---------- */
+const sh=$('#sh'),ov=$('#ov');
+function sheet(h){sh.innerHTML=h;ov.hidden=false;sh.scrollTop=0}
+function close(){ov.hidden=true;sh.innerHTML=''}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-x]'))close()});
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function openDetail(id){
+ const r=DB.data.reservations[id];if(!r)return;const s=stats(r),t=tbl(r.table);
+ sheet(`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div>${srcB(r.source)} <span class="bdg f-ph">${fmtD(r.date)}</span></div><button class="btn" data-x>閉じる</button></div>
+ <div class="big" style="margin-top:10px">${esc(r.time)}　${esc(r.name)} 様</div>
+ <div style="font-size:20px;font-weight:700;margin-top:4px">${esc(r.people)}名 ・ ${r.table?esc(tname(r))+'卓':'未割当'}${r.stay?' ・ 滞在'+esc(r.stay)+'分':''}</div>
+ <div style="margin-top:6px">${provB(r)} ${puB(r)} ${tcB(r)}</div>
+ ${pointsOf(r.note)?`<div class="pointsBand">ポイント利用 ${esc(pointsOf(r.note))}円分 値引き</div>`:''}
+ ${r.timeChange?`<p class="note">時間変更：変更前 ${esc(r.timeChange.from)} → ${esc(r.timeChange.to)}${r.timeChange.by?'（'+esc(r.timeChange.by)+'）':''}</p>`:''}
+ ${digits(r.phone)?`<a class="callb" href="tel:${digits(r.phone)}">電話する ${esc(r.phone)}</a>`:'<p class="note">電話番号なし</p>'}
+ ${r.staff?`<p class="note">受付：${esc(r.staff)}</p>`:''}
+ ${s.cp?`<div class="alert cp">前回クレームあり。お詫びをお願いします<br>${s.notes.map(esc).join('<br>')}</div>`:''}
+ ${s.v?`<div class="alert rep">常連さん：今回で${s.v+1}回目のご来店</div>`:''}
+ ${s.ns?`<div class="alert ns">過去にドタキャン ${s.ns}回</div>`:''}
+ ${s.ph&&!s.v?`<div class="alert ph">同じ電話番号で別の名前の来店が${s.ph}回あります</div>`:''}
+ <h3 style="margin-top:14px">備考・注意事項</h3><div class="memo">${r.note?noteHtml(r):'なし'}</div>
+ ${r.history&&r.history.length?`<h3 style="margin-top:16px">変更履歴</h3><div class="memo">${[...r.history].reverse().map(h=>`${fmtD(ymd(new Date(h.at)))} ${pad(new Date(h.at).getHours())}:${pad(new Date(h.at).getMinutes())}${h.by?' '+esc(h.by):''}：${esc(h.msg)}`).join('<br>')}</div>`:''}
+ <h3 style="margin-top:16px">状態</h3><div class="chips" id="stc">${Object.keys(STAT).map(k=>`<button data-k="${k}" class="${r.status===k?'on':''}">${STAT[k]}</button>`).join('')}</div>
+ <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin-top:8px"><input type="checkbox" id="cpk" style="width:24px;height:24px" ${r.complaint?'checked':''}> この来店でクレームがあった</label>
+ <textarea id="cpn" rows="2" placeholder="クレーム内容（次回の謝罪用）" style="margin-top:6px" ${r.complaint?'':'hidden'}>${esc(r.complaintNote||'')}</textarea>
+ <div class="acts"><button class="btn pri" id="dMv">席を移動</button><button class="btn" id="dEd">編集</button><button class="btn" id="dProv">${r.provisional?'本予約にする':'仮予約にする'}</button><button class="btn dan" id="dDel">削除</button></div>`);
+ $('#stc').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k!==r.status)DB.set(`reservations/${id}/history`,[...(r.history||[]),{at:Date.now(),msg:'状態 '+(STAT[r.status]||r.status)+'→'+(STAT[b.dataset.k]||b.dataset.k)}]);DB.set(`reservations/${id}/status`,b.dataset.k);openDetail(id);render()};
+ $('#cpk').onchange=e=>{DB.set(`reservations/${id}/complaint`,e.target.checked);$('#cpn').hidden=!e.target.checked;render()};
+ $('#cpn').onchange=e=>DB.set(`reservations/${id}/complaintNote`,e.target.value.trim());
+ $('#dMv').onclick=()=>{close();st.edit=false;st.date=r.date;st.svc=svcOf(r.time);st.moving=id;render();$('#floor').scrollIntoView({behavior:'smooth',block:'center'})};
+ $('#dEd').onclick=()=>openForm(id);
+ $('#dProv').onclick=()=>{if(r.provisional){if(!String(r.name||'').trim()||!digits(r.phone)){toast('名前と電話番号がそろっていないため本予約にできません');return}DB.set(`reservations/${id}/provisional`,false);DB.set(`reservations/${id}/phoneUnconfirmed`,false);close();render();toast('本予約にしました')}else{DB.set(`reservations/${id}/provisional`,true);DB.set(`reservations/${id}/table`,null);DB.set(`reservations/${id}/tables`,null);DB.set(`reservations/${id}/pinned`,false);close();render();toast('仮予約にしました（席割りは外れました）')}};
+ $('#dDel').onclick=e=>{if(e.target.dataset.ok){DB.set('trash/'+id,{...r,deletedAt:Date.now(),trashReason:'手動で削除'});DB.set('reservations/'+id,null);close();render();toast('削除しました（設定の「削除した予約」から30日間は戻せます）')}else{e.target.dataset.ok=1;e.target.textContent='本当に削除する'}};
+}
+
+function openForm(id){
+ const ls=(()=>{try{return localStorage.getItem(LKEY+'_staff')||''}catch(e){return ''}})();
+ const r=id?DB.data.reservations[id]:{date:st.date,time:st.svc==='lunch'?'12:00':'18:00',name:'',phone:'',people:2,source:'電話',note:''};
+ const staffOpts=[...(S().staff||[])];if(r.staff&&!staffOpts.includes(r.staff))staffOpts.push(r.staff);
+ sheet(`<h3>${id?'予約を編集':'電話予約を書く'}</h3><form id="rf" class="fl">
+ <label>日付<input name="date" type="date" required value="${esc(r.date)}"></label>
+ <label>時間<input name="time" type="time" step="900" required value="${esc(r.time)}"></label>
+ <label>人数<input name="people" type="number" min="1" max="99" required value="${esc(r.people)}"></label>
+ <label style="grid-column:1/-1">お名前<input name="name" value="${esc(r.name)}"></label>
+ <label style="grid-column:1/-1">電話番号<input name="phone" type="tel" value="${esc(r.phone)}"></label>
+ <label>滞在時間(分・空欄で標準)<input name="stay" type="number" min="30" step="15" value="${esc(r.stay||'')}"></label>
+ <label>予約経路<select name="source">${Object.keys(SRC).map(k=>`<option ${r.source===k?'selected':''}>${k}</option>`).join('')}</select></label>
+ ${staffOpts.length?`<label>受付者<select name="staff" required><option value="">選んでください</option>${staffOpts.map(nm=>`<option ${(r.staff||ls)===nm?'selected':''}>${esc(nm)}</option>`).join('')}</select></label>`:`<label>受付者<input name="staff" required value="${esc(r.staff||ls)}"></label>`}
+ <label style="grid-column:1/-1">備考・注意事項<textarea name="note" rows="3" placeholder="アレルギー、誕生日、子供椅子など">${esc(r.note)}</textarea></label>
+ <label style="grid-column:1/-1;display:flex;gap:10px;align-items:center;font-weight:700;color:var(--ink)"><input type="checkbox" name="provisional" style="width:24px;height:24px" ${r.provisional?'checked':''}> 仮予約にする（お名前が未入力、または電話予約で電話番号が未入力だと自動で仮予約になります。仮予約は席割りされません）</label>
+ <label style="grid-column:1/-1;display:flex;gap:10px;align-items:center;font-weight:700;color:var(--ink)"><input type="checkbox" name="phoneUnconfirmed" style="width:24px;height:24px" ${r.phoneUnconfirmed?'checked':''}> 電話番号未確認</label>
+ <div class="acts" style="grid-column:1/-1"><button type="button" class="btn" data-x>やめる</button><button class="btn pri">保存</button></div></form>`);
+ $('#rf').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  if(!f.staff||!f.staff.trim()){toast('受付者が未入力のため保存できません');return}
+  const isProv=f.provisional==='on'||provOf(f.name,f.phone,f.source);
+  const n={...(id?r:{id:uid(),status:'予約',createdAt:Date.now(),table:null}),date:f.date,time:f.time,name:f.name.trim(),phone:f.phone.trim(),people:+f.people,source:f.source,staff:f.staff.trim(),stay:+f.stay||null,note:f.note.trim(),provisional:isProv,phoneUnconfirmed:f.phoneUnconfirmed==='on'};
+  if(id&&r.time!==n.time)n.timeChange={from:r.time,to:n.time,by:n.staff,at:Date.now()};
+  if(isProv){n.table=null;n.tables=null;n.pinned=false}
+  if(id&&(r.date!==n.date||r.time!==n.time||+r.people!==n.people||(+r.stay||0)!==(+n.stay||0))&&!r.pinned&&!isProv){n.table=null;n.tables=null}
+  if(id){const df=[];const F=[['date','日付',v=>fmtD(v)],['time','時間',v=>v],['people','人数',v=>v+'名'],['name','お名前',v=>v],['phone','電話番号',v=>v||'なし'],['stay','滞在時間',v=>v?v+'分':'標準'],['source','経路',v=>v]];for(const [k,lb,fm] of F){const a=k==='people'?+r[k]:k==='stay'?(+r[k]||null):r[k];const b=k==='people'?+n[k]:k==='stay'?(+n[k]||null):n[k];if(String(a??'')!==String(b??''))df.push(lb+' '+fm(a||'')+'→'+fm(b||''))}if(df.length)n.history=[...(r.history||[]),{at:Date.now(),by:n.staff,msg:df.join('、')}]}
+  DB.set('reservations/'+n.id,n);try{localStorage.setItem(LKEY+'_staff',n.staff)}catch(e){}close();st.date=n.date;st.svc=svcOf(n.time);render();
+  const s=stats(n);toast(isProv?'仮予約として保存しました':s.cp?'前回クレームのお客様です':s.v?`リピーターさん（${s.v+1}回目）`:'保存しました')};
+}
+
+function openTable(tid){
+ const t=tbl(tid);if(!t)return;
+ sheet(`<h3>卓の設定</h3><form id="tf" class="fl">
+ <label>卓の名前<input name="name" required value="${esc(t.name)}"></label>
+ <label>定員<input name="cap" type="number" min="1" max="60" value="${esc(t.cap)}"></label>
+ <label>横幅(%)<input name="w" type="number" min="5" max="100" value="${esc(t.w)}"></label>
+ <label>縦幅(%)<input name="h" type="number" min="5" max="100" value="${esc(t.h)}"></label>
+ <div class="acts" style="grid-column:1/-1"><button type="button" class="btn dan" id="tDel">この卓を消す</button><button class="btn pri">保存</button></div></form>`);
+ $('#tf').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));Object.assign(t,{name:f.name.trim(),cap:+f.cap,w:clamp(+f.w,5,100),h:clamp(+f.h,5,100)});t.x=clamp(t.x,0,100-t.w);t.y=clamp(t.y,0,100-t.h);DB.set('layout',L());close();render()};
+ $('#tDel').onclick=e=>{if(e.target.dataset.ok){const l=L();l.tables=l.tables.filter(x=>x.id!==tid);DB.set('layout',l);close();render()}else{e.target.dataset.ok=1;e.target.textContent='本当に消す'}};
+}
+
+/* ---------- レストランボード取込 ---------- */
+function parseCSV(text){
+ const h=text.split('\n')[0];const sep=h.includes('\t')&&!h.includes(',')?'\t':',';
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}
+ return rows.filter(r=>r.some(x=>x.trim()));
+}
+function detectSrc(s){s=nk(s);return /ホットペッパー|hot ?pepper|hpg/i.test(s)?'ホットペッパー':/食べログ|tabelog/i.test(s)?'食べログ':/ぐるなび|グルナビ|gnavi/i.test(s)?'ぐるなび':/電話|tel/i.test(s)?'電話':''}
+function parseDate(s){s=nk(s);let m=s.match(/(\d{4})[\/\-年.](\d{1,2})[\/\-月.](\d{1,2})/);if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+ m=s.match(/(\d{1,2})[\/月](\d{1,2})/);if(m)return `${st.date.slice(0,4)}-${pad(m[1])}-${pad(m[2])}`;return ''}
+function parseTime(s){const m=nk(s).match(/(\d{1,2}):(\d{2})/);return m?pad(m[1])+':'+m[2]:''}
+function readRows(rows){
+ const hi=Math.max(0,rows.slice(0,6).findIndex(r=>r.some(c=>/名|電話|時/.test(c))));
+ const H=rows[hi].map(c=>nk(c).trim());const col=(re,no)=>H.findIndex(h=>re.test(h)&&!(no&&no.test(h)));
+ const ci={date:col(/来店日|予約日|利用日|日付|日時/),time:col(/来店時|開始|時刻|予約時間|^時間$/,/確保|終了/),name:col(/氏名|名前|予約者|顧客名|お客様名/,/カナ|かな|フリガナ|ふりがな/),kana:col(/カナ|かな|フリガナ/),phone:col(/電話/),people:col(/人数/),src:col(/経路|媒体|サイト|受付/),status:col(/ステータス|状態/)};
+ const notes=H.map((h,i)=>/備考|要望|メモ|注意|アレルギー|コース|用途/.test(h)?i:-1).filter(i=>i>=0);
+ const g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+ const out=[];
+ for(const r of rows.slice(hi+1)){
+  const name=g(r,ci.name)||g(r,ci.kana),phone=g(r,ci.phone);if(!name&&!phone)continue;
+  const ds=g(r,ci.date),date=parseDate(ds)||st.date,time=parseTime(g(r,ci.time))||parseTime(ds);if(!time)continue;
+  const sv=nk(g(r,ci.status));
+  out.push({date,time,name:name.replace(/\s*様$/,''),phone,people:parseInt(nk(g(r,ci.people)))||1,
+   source:detectSrc(g(r,ci.src))||detectSrc(r.join(' '))||'その他',
+   note:notes.map(i=>g(r,i)?(notes.length>1?H[i]+'：':'')+g(r,i):'').filter(Boolean).join('\n'),
+   status:/キャンセル|取消/.test(sv)?'キャンセル':/無断|ノーショー|no.?show/i.test(sv)?'ドタキャン':'予約'});
+ }
+ return{out,H,ci};
+}
+function openImport(){
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>レストランボードから取り込む</h3><button class="btn" data-x>閉じる</button></div>
+ <p class="note">レストランボードの予約リストをCSVで保存して選ぶか、表をコピーして下に貼り付けてください。同じ日時・同じお客様は上書きされるので、何回取り込んでも重複しません。</p>
+ <input type="file" id="fi" accept=".csv,.txt,.tsv,text/csv">
+ <textarea id="ta" rows="5" placeholder="ここに貼り付け" style="margin-top:8px"></textarea>
+ <div id="pv"></div>`);
+ const show=text=>{const {out,H,ci}=readRows(parseCSV(text));window._imp=out;
+  const miss=['name','time','phone'].filter(k=>ci[k]<0&&!(k==='time'&&ci.date>=0)).map(k=>({name:'名前',time:'時間',phone:'電話番号'})[k]);
+  $('#pv').innerHTML=`<p style="font-weight:700">${out.length}件 読み取れました${miss.length?`<br><span style="color:var(--warn)">見つからない列：${miss.join('・')}</span>`:''}</p>
+  <div class="scroll" style="overflow-x:auto"><table class="pv"><tr><th>日付</th><th>時間</th><th>名前</th><th>人数</th><th>電話</th><th>経路</th><th>備考</th></tr>${out.slice(0,8).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${esc(r.time)}</td><td>${esc(r.name)}</td><td>${r.people}</td><td>${esc(r.phone)}</td><td>${esc(r.source)}</td><td>${esc(r.note.slice(0,20))}</td></tr>`).join('')}</table></div>
+  <p class="note">読み取った列見出し：${esc(H.join(' / '))}</p>
+  ${out.length?`<div class="acts"><button class="btn pri" id="doImp">${out.length}件を取り込む</button></div>`:''}`;
+  if(out.length)$('#doImp').onclick=()=>doImport(out)};
+ $('#ta').oninput=e=>show(e.target.value);
+ $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);
+  if(t.includes('�')){try{t=new TextDecoder('shift_jis').decode(buf)}catch(x){}}$('#ta').value=t;show(t)};
+}
+function doImport(list){
+ let add=0,up=0;const all=RES();
+ for(const n of list){
+  const ex=all.find(x=>x.date===n.date&&x.time===n.time&&((digits(n.phone)&&digits(x.phone)===digits(n.phone))||normName(x.name)===normName(n.name)));
+  if(ex){const keepS=ex.status==='予約'?n.status:ex.status;DB.set('reservations/'+ex.id,{...ex,...n,status:keepS,table:ex.table||null,tables:ex.tables||null});up++}
+  else{const r={...n,id:uid(),createdAt:Date.now(),table:null,imported:true,provisional:provOf(n.name,n.phone,n.source)};DB.set('reservations/'+r.id,r);all.push(r);add++}
+ }
+ close();if(list[0]){st.date=list[0].date;st.svc=svcOf(list[0].time)}render();toast(`新規${add}件・更新${up}件を取り込みました`);
+}
+
+/* ---------- 顧客・履歴 ---------- */
+function customers(){
+ const m={},td=today();
+ for(const r of RES()){const k=akey(r);const c=m[k]||={name:r.name,phone:r.phone,v:0,ns:0,cp:0,last:'',next:'',list:[],notes:[]};c.list.push(r);
+  if(r.date<td){if(r.status==='ドタキャン')c.ns++;else if(r.status!=='キャンセル'){c.v++;if(r.date>c.last)c.last=r.date}}
+  else if(r.status==='予約'&&(!c.next||r.date<c.next))c.next=r.date;
+  if(r.complaint){c.cp++;c.notes.push(fmtD(r.date)+' '+(r.complaintNote||''))}}
+ for(const [k,a] of Object.entries(DB.data.archive||{})){const c=m[k]||={name:a.name,phone:a.phone,v:0,ns:0,cp:0,last:'',next:'',list:[],notes:[]};
+  c.v+=a.visits||0;c.ns+=a.noshows||0;c.cp+=a.complaints||0;if((a.last||'')>c.last)c.last=a.last;c.notes.push(...(a.notes||[]))}
+ return Object.values(m);
+}
+function openHist(){
+ let f='all',q='';
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>顧客・過去の予約</h3><button class="btn" data-x>閉じる</button></div>
+ <input id="hq" type="search" placeholder="名前・電話番号で探す">
+ <div class="chips" id="hf"><button data-f="all" class="on">すべて</button><button data-f="rep">リピーター</button><button data-f="ns">ドタキャン</button><button data-f="cp">クレーム</button></div>
+ <div id="hl"></div><p class="note">名前と電話番号が両方一致したら同じお客様として数えます。過ぎた日の予約で「ドタキャン」「キャンセル」以外は来店として数えます。</p>`);
+ const draw=()=>{const qd=digits(q),qn=normName(q);
+  let cs=customers().filter(c=>f==='all'||(f==='rep'&&c.v>=2)||(f==='ns'&&c.ns)||(f==='cp'&&c.cp));
+  if(q)cs=cs.filter(c=>(qn&&normName(c.name).includes(qn))||(qd&&digits(c.phone).includes(qd)));
+  cs.sort((a,b)=>(b.last||b.next).localeCompare(a.last||a.next));
+  $('#hl').innerHTML=cs.length?cs.slice(0,300).map((c,i)=>`<div class="hrow"><span class="nm">${esc(c.name)}</span>${tel(c.phone)}
+   <span class="ct">${c.v?`<span class="bdg ${c.v>=2?'f-rep':'f-ph'}">来店${c.v}回</span>`:''}${c.ns?`<span class="bdg f-ns">ドタキャン${c.ns}</span>`:''}${c.cp?`<span class="bdg f-cp">クレーム${c.cp}</span>`:''}${c.last?`<span class="bdg f-ph">最終 ${fmtD(c.last)}</span>`:''}${c.next?`<span class="bdg s-tel">次回 ${fmtD(c.next)}</span>`:''}</span>
+   <span class="hist">${c.notes.length?'<b style="color:var(--warn)">'+c.notes.map(esc).join(' / ')+'</b><br>':''}${c.list.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6).map(r=>`${fmtD(r.date)} ${esc(r.time)} ${esc(r.people)}名 ${STAT[r.status]||''}`).join('　')}</span></div>`).join(''):'<div class="empty">該当するお客様はいません</div>'};
+ $('#hq').oninput=e=>{q=e.target.value.trim();draw()};
+ $('#hf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;document.querySelectorAll('#hf button').forEach(x=>x.classList.toggle('on',x===b));draw()};
+ draw();
+}
+
+/* ---------- 1週間以内の未割当チェック ---------- */
+function weekUnassigned(){const out=[];for(let i=0;i<7;i++){const d=addDays(today(),i);for(const sv of ['lunch','dinner']){const sim=assign(d,sv,false,true);for(const id of sim.unassigned){const r=DB.data.reservations[id];if(r&&r.status==='予約')out.push(r)}}}return out.sort((a,b)=>a.date.localeCompare(b.date)||toMin(a.time)-toMin(b.time))}
+function openWeekUnassigned(){const items=window._wu||weekUnassigned();
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>席を割り当てできない予約（1週間以内）</h3><button class="btn" data-x>閉じる</button></div>
+ <p class="note">卓が足りず、自動では席を割り当てできない予約です。卓の組み替えやお時間の調整をご検討ください。</p>
+ <div>${items.length?items.map(r=>`<div class="hrow"><span class="nm">${esc(r.name)} 様</span><span>${fmtD(r.date)} ${esc(r.time)}</span>
+ <span class="ct"><span class="bdg f-ph">${esc(r.people)}名</span><span class="bdg f-ph">${esc(r.source||'')}</span></span>
+ <span class="ct"><button class="btn" data-j="${esc(r.id)}">この予約を開く</button></span></div>`).join(''):'<div class="empty">割り当てできない予約はありません</div>'}</div>`);
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const r=DB.data.reservations[b.dataset.j];if(!r)return;st.date=r.date;st.svc=svcOf(r.time);st.tab='list';close();render();openDetail(r.id)})}
+
+/* ---------- 削除した予約（ゴミ箱） ---------- */
+function purgeTrash(){const lim=Date.now()-30*864e5;for(const r of Object.values(DB.data.trash||{}))if((r.deletedAt||0)<lim)DB.set('trash/'+r.id,null)}
+function openTrash(){
+ purgeTrash();
+ const items=Object.values(DB.data.trash||{}).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
+ const dstr=ts=>{const d=new Date(ts||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>削除した予約</h3><button class="btn" data-x>閉じる</button></div>
+ <p class="note">間違えて削除した予約は、削除から30日間ここから戻せます。30日を過ぎると自動で完全に消えます。</p>
+ <div>${items.length?items.map(r=>`<div class="hrow"><span class="nm">${esc(r.name)} 様</span><span>${fmtD(r.date)} ${esc(r.time)}</span>
+ <span class="ct"><span class="bdg f-ph">${esc(r.people)}名</span><span class="bdg f-ph">${esc(r.source||'')}</span>${r.staff?`<span class="bdg f-ph">受付 ${esc(r.staff)}</span>`:''}<span class="bdg f-ph">削除日 ${fmtD(dstr(r.deletedAt))}</span>${r.trashReason?`<span class="bdg f-pu">${esc(r.trashReason)}</span>`:''}</span>
+ <span class="ct"><button class="btn pri" data-rs="${esc(r.id)}">予約に戻す</button><button class="btn dan" data-pg="${esc(r.id)}">完全に消す</button></span></div>`).join(''):'<div class="empty">削除した予約はありません</div>'}</div>`);
+ document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const r=DB.data.trash[b.dataset.rs];if(!r)return;const rest={...r};delete rest.deletedAt;DB.set('reservations/'+rest.id,rest);DB.set('trash/'+rest.id,null);openTrash();render();toast('予約に戻しました')});
+ document.querySelectorAll('[data-pg]').forEach(b=>b.onclick=e=>{if(e.target.dataset.ok){DB.set('trash/'+b.dataset.pg,null);openTrash();toast('完全に消しました')}else{e.target.dataset.ok=1;e.target.textContent='本当に消す'}});
+}
+
+/* ---------- 設定 ---------- */
+function openSet(){
+ const s=S();
+ sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>設定</h3><button class="btn" data-x>閉じる</button></div>
+ <div class="alert ${DB.fb?'rep':'ns'}">${DB.fb?'Firebaseで全スタッフの端末と共有中':'この端末だけに保存中（他のスマホとは共有されません）'}</div>
+ <p class="note">予約ボード バージョン9</p>
+ <form id="sf" class="fl">
+ <label style="grid-column:1/-1">店名<input name="storeName" value="${esc(s.storeName)}"></label>
+ <label>ランチ開始<input name="lunchStart" type="time" value="${esc(s.lunchStart)}"></label><label>ランチ終了<input name="lunchEnd" type="time" value="${esc(s.lunchEnd)}"></label>
+ <label>ディナー開始<input name="dinnerStart" type="time" value="${esc(s.dinnerStart)}"></label><label>ディナー終了<input name="dinnerEnd" type="time" value="${esc(s.dinnerEnd)}"></label>
+ <label>ランチ滞在(分)<input name="stayLunch" type="number" min="30" step="15" value="${esc(s.stayLunch)}"></label><label>ディナー滞在(分)<input name="stayDinner" type="number" min="30" step="15" value="${esc(s.stayDinner)}"></label>
+ <label>新しいパスワード<input name="pw1" type="password" autocomplete="new-password"></label><label>もう一度<input name="pw2" type="password" autocomplete="new-password"></label>
+ <div class="acts" style="grid-column:1/-1"><button class="btn pri">保存</button></div></form>
+ <p class="note">${s.pwHash?'':'初期パスワードは 0000 です。必ず変えてください。'}滞在時間は自動割当で「この時間は卓が埋まっている」と判断する長さです。</p>
+ <h3 style="margin-top:16px">担当スタッフ</h3>
+ <div>${(s.staff||[]).map((nm,i)=>`<div class="hrow"><span class="nm" style="font-size:16px">${esc(nm)}</span><span><button class="btn dan" data-dels="${i}">削除</button></span></div>`).join('')||'<p class="note">まだ登録がありません。登録すると、予約入力の「受付者」が選ぶだけになります。</p>'}</div>
+ <div class="acts"><input id="staffNew" placeholder="スタッフ名"><button class="btn pri" id="staffAdd" type="button">追加</button></div>
+ <div class="acts"><button class="btn" id="bk">バックアップをコピー</button><button class="btn" id="bkdl">バックアップをダウンロード</button><button class="btn" id="rsbk">バックアップから戻す</button><button class="btn" id="smp">お試しデータを消す</button><button class="btn" id="trsh">削除した予約</button><button class="btn dan" id="lo">ログアウト</button></div>`);
+ $('#sf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  if(f.pw1||f.pw2){if(f.pw1!==f.pw2){toast('パスワードが一致しません');return}}
+  const n={...s,storeName:f.storeName.trim()||s.storeName,lunchStart:f.lunchStart,lunchEnd:f.lunchEnd,dinnerStart:f.dinnerStart,dinnerEnd:f.dinnerEnd,stayLunch:+f.stayLunch||60,stayDinner:+f.stayDinner||120};
+  if(f.pw1){n.pwHash=await hash(f.pw1);try{localStorage.setItem(LKEY+'_auth',JSON.stringify({h:n.pwHash,exp:Date.now()+12*3600e3}))}catch(x){}}
+  DB.set('settings',n);close();render();toast('保存しました')};
+ $('#bk').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(DB.data));toast('コピーしました')}catch(e){toast('コピーできませんでした')}};
+ $('#bkdl').onclick=()=>{const blob=new Blob([JSON.stringify(DB.data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='board-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('バックアップをダウンロードしました')};
+ $('#rsbk').onclick=()=>{sheet(`<h3>バックアップから戻す</h3><p class="note">コピーしておいたバックアップの内容を貼り付けてください。今のデータは上書きされます。</p><form id="rsf" class="fl"><label style="grid-column:1/-1">バックアップ内容<textarea name="txt" rows="8" required placeholder="ここに貼り付け"></textarea></label><div class="acts" style="grid-column:1/-1"><button type="button" class="btn" data-x>やめる</button><button class="btn pri">この内容で戻す</button></div></form>`);
+  $('#rsf').onsubmit=e=>{e.preventDefault();let v;try{v=JSON.parse(new FormData(e.target).get('txt'))}catch(x){toast('読み取れませんでした');return}
+   if(!v||typeof v!=='object'||!('reservations' in v)){toast('バックアップの形式が違います');return}
+   if(!confirm('今のデータをバックアップの内容で上書きします。よろしいですか？'))return;
+   DB.set('reservations',v.reservations||{});DB.set('archive',v.archive||{});DB.set('trash',v.trash||{});if(v.layout)DB.set('layout',v.layout);if(v.settings)DB.set('settings',v.settings);
+   close();render();toast('バックアップから戻しました')};};
+ $('#smp').onclick=()=>{let n=0;for(const r of RES())if(r.sample){DB.set('reservations/'+r.id,null);n++}close();render();toast(n?`お試しデータ${n}件を消しました`:'お試しデータはありません')};
+ $('#trsh').onclick=openTrash;
+ $('#staffAdd').onclick=()=>{const v=$('#staffNew').value.trim();if(!v)return;const arr=[...(S().staff||[])];if(arr.includes(v)){toast('すでに登録されています');return}arr.push(v);DB.set('settings/staff',arr);openSet();toast('スタッフを追加しました')};
+ document.querySelectorAll('[data-dels]').forEach(b=>b.onclick=()=>{const arr=[...(S().staff||[])];arr.splice(+b.dataset.dels,1);DB.set('settings/staff',arr);openSet()});
+ $('#lo').onclick=lockNow;
+}
+
+/* ---------- お試しデータ ---------- */
+function sample(){
+ const d=today(),P=(n,i)=>({name:n,phone:'090-1234-'+pad(i)+'00'});
+ const mk=(o)=>{const r={id:uid(),status:'予約',table:null,createdAt:Date.now(),sample:true,note:'',...o};DB.set('reservations/'+r.id,r)};
+ [['山田 太郎',1,'17:30',4,'ホットペッパー',''],['佐藤 花子',2,'18:00',2,'食べログ','窓側希望'],['鈴木 一郎',3,'18:00',6,'電話','誕生日プレート（20時頃）'],['高橋 美咲',4,'18:30',3,'ぐるなび','子供椅子1つ'],
+  ['伊藤 健',5,'19:00',4,'ホットペッパー',''],['渡辺 由美',6,'19:00',8,'電話','座敷希望・甲殻類アレルギー1名'],['中村 翔',7,'19:30',2,'ホットペッパー',''],['小林 さくら',8,'20:00',4,'食べログ','']]
+  .forEach(([n,i,t,p,s,no])=>mk({...P(n,i),date:d,time:t,people:p,source:s,note:no}));
+ mk({...P('山田 太郎',1),date:d,time:'11:30',people:2,source:'電話'});mk({...P('佐藤 花子',2),date:d,time:'12:00',people:3,source:'ホットペッパー'});
+ mk({...P('山田 太郎',1),date:addDays(d,-30),time:'18:00',people:4,source:'電話',status:'来店'});
+ mk({...P('山田 太郎',1),date:addDays(d,-62),time:'19:00',people:3,source:'ホットペッパー',status:'来店'});
+ mk({...P('伊藤 健',5),date:addDays(d,-20),time:'19:00',people:4,source:'ホットペッパー',status:'ドタキャン'});
+ mk({...P('渡辺 由美',6),date:addDays(d,-14),time:'18:30',people:6,source:'電話',status:'来店',complaint:true,complaintNote:'料理の提供が遅れた'});
+ mk({...P('中村 優',7),date:addDays(d,-40),time:'18:00',people:2,source:'電話',status:'来店'});
+ st.date=d;st.svc='dinner';render();toast('お試しデータを入れました（設定から消せます）');
+}
+
+DB.init();
+}
+</script>
+</body>
+</html>
