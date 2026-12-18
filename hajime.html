@@ -459,7 +459,7 @@ const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r
 const _csFor=tid=>rs.filter(r=>r.status!=='キャンセル'&&_cov(r)&&rtabs(r).includes(tid));
 const _chipsFor=(cs,inside)=>cs.length?cs.map(r=>inside(r)?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>';
 const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[2,1],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2));
-const _joinCls={};
+const _joinCls={};const _joinHide={};
 const _vgroups=_COLS.map(c=>{
  const groups=new Map();
  if(!st.edit&&!st.moving&&!st.linking){
@@ -475,15 +475,16 @@ if(!st.edit&&!st.moving&&!st.linking){
  const pos={};_COLS.forEach((c,ci)=>c.forEach((n,k)=>{if(!Array.isArray(n))pos['t'+n]={c:ci,k:k}}));
  for(const r of rs){if(r.status==='キャンセル'||!_cov(r))continue;const tabs=rtabs(r);if(tabs.length!==2)continue;
   const pa=pos[tabs[0]],pb=pos[tabs[1]];if(!pa||!pb||groupedIds.has(tabs[0])||groupedIds.has(tabs[1]))continue;
-  if(pa.k===pb.k&&Math.abs(pa.c-pb.c)===1){const lt=pa.c<pb.c?tabs[0]:tabs[1],rt=pa.c<pb.c?tabs[1]:tabs[0];_joinCls[lt]='joinR';_joinCls[rt]='joinL'}}
+  if(pa.k===pb.k&&Math.abs(pa.c-pb.c)===1){const lt=pa.c<pb.c?tabs[0]:tabs[1],rt=pa.c<pb.c?tabs[1]:tabs[0];_joinCls[lt]='joinR';_joinCls[rt]='joinL';
+   const sub=pa.c<pb.c?tabs[1]:tabs[0],main=pa.c<pb.c?tabs[0]:tabs[1];if(r.table===sub){(_joinHide[sub]=_joinHide[sub]||new Set()).add(r.id)}else if(r.table===main){(_joinHide[sub]=_joinHide[sub]||new Set()).add(r.id)}}}
 }
-const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}${_joinCls[t.id]?' '+_joinCls[t.id]:''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':_chipsFor(_csFor(t.id),r=>r.table===t.id)}</div>`:'';
-const _mbox=(g,cs)=>`<div class="tb merged" data-t="${esc(g.res.table)}" style="flex:${g.tables.length} 1 0"><div class="tn"><span>${g.tables.map(t=>esc(t.name)).join('・')}卓</span><small>定員${g.tables.reduce((a,t)=>a+(+t.cap||0),0)}名</small></div>${_chipsFor(cs,r=>g.tables.some(t=>t.id===r.table))}</div>`;
+const _box=t=>{if(!t)return'';const hide=_joinHide[t.id];const cs=_csFor(t.id).filter(r=>!(hide&&hide.has(r.id)&&r.table!==t.id));return `<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}${_joinCls[t.id]?' '+_joinCls[t.id]:''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':_chipsFor(cs,r=>r.table===t.id)}</div>`};
+const _gbox=g=>`<div class="tbgroup" style="flex:${g.tables.length} 1 0">${g.tables.map(t=>{const cs=_csFor(t.id).filter(r=>r.id!==g.res.id||t.id===g.res.table);return `<div class="tb inner" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${cs.length?_chipsFor(cs,r=>r.table===t.id):''}</div>`}).join('')}</div>`;
 const _colHtml=(c,ci)=>{
  const groups=_vgroups[ci];
  let out='';let i=0;
  while(i<c.length){const g=groups.get(i);
-  if(g){const tids=new Set(g.tables.map(t=>t.id));const cs=rs.filter(r=>r.status!=='キャンセル'&&_cov(r)&&rtabs(r).some(t=>tids.has(t)));out+=_mbox(g,cs);i=g.end+1;continue}
+  if(g){out+=_gbox(g);i=g.end+1;continue}
   const n=c[i];out+=Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n]);i++}
  return out};
 $('#floor').innerHTML=_COLS.map((c,ci)=>`<div class="fcol">${_colHtml(c,ci)}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
@@ -1248,7 +1249,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261219e44';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e45';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1315,7 +1316,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261219e44';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e45';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1462,6 +1463,13 @@ fix();addEventListener('pageshow',fix);addEventListener('orientationchange',func
 .tb.joinR,.tb.joinL{border:2px solid var(--fire)!important;background:#eef7ee!important}
 .tb.joinR{margin-right:-11px!important;border-right:none!important;border-top-right-radius:0!important;border-bottom-right-radius:0!important;position:relative;z-index:2}
 .tb.joinL{border-left:none!important;border-top-left-radius:0!important;border-bottom-left-radius:0!important}
+</style>
+
+<style id="e45">
+/* e45: linked tables keep their own boxes; one frame widens around the group */
+.tbgroup{display:flex;flex-direction:column;border:2px solid var(--fire);background:#eef7ee;border-radius:12px;padding:3px;min-height:0;overflow:hidden}
+.tbgroup .tb.inner{flex:1;border:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;min-height:0}
+.tbgroup .tb.inner + .tb.inner{border-top:1.5px dashed #9db89d!important}
 </style>
 </body>
 </html>
