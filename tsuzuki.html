@@ -209,7 +209,7 @@ section[hidden]{display:none}
 <div class="calHead"><button class="btn" id="calPrev">◀ 前月</button><span class="ym" id="calYm"></span><button class="btn" id="calNext">次月 ▶</button>
 <div class="seg" role="tablist"><button data-cs="lunch">ランチ</button><button data-cs="dinner">ディナー</button></div></div>
 <div class="calGrid" id="calDow"></div><div class="calGrid" id="calGrid"></div>
-<p class="note">空き卓数は、その時間帯で一番混む時点でも空いている卓の数です（仮予約は数えません）。日付をタップするとその日の席の状況へ移動します。</p>
+<p class="note">空き卓数は、その時間帯で一番混む時点でも空いている卓の数です（仮予約は数えません）。日付をタップするとその日の席の状況へ移動します。色は緑＝空きあり、黄＝残りわずか、赤＝満席です。「⚠被り」は同じ卓に時間が被っている予約がある日です。</p>
 </section>
 </div>
 
@@ -504,6 +504,20 @@ function freeTablesSim(d,s){
  for(const e of evs){cur[e.id]=(cur[e.id]||0)+e.d;const used=Object.keys(cur).filter(k=>cur[k]>0).length;if(used>mx)mx=used}
  return L().tables.length-mx;
 }
+function hasOverlap(d,s){
+ const byT={};
+ for(const r of dayRes(d,s)){
+  if(r.provisional||!(r.status==='予約'||r.status==='来店'))continue;
+  const ids=rtabs(r);if(!ids.length)continue;
+  const t0=toMin(r.time),t1=t0+stayOf(r);
+  for(const id of ids){(byT[id]=byT[id]||[]).push([t0,t1])}
+ }
+ for(const id in byT){
+  const iv=byT[id].sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<iv.length;i++)if(iv[i][0]<iv[i-1][1])return true;
+ }
+ return false;
+}
 function renderCal(){
  const parts=st.calMonth.split('-'),y=+parts[0],m=+parts[1];
  $('#calYm').textContent=`${y}年${m}月（${st.calSvc==='lunch'?'ランチ':'ディナー'}）`;
@@ -517,8 +531,8 @@ function renderCal(){
   else if(i>=sd+dim){dn=i-sd-dim+1;const nm=m+1>12?1:m+1,ny=m+1>12?y+1:y;ds=`${ny}-${pad(nm)}-${pad(dn)}`;dim2=true}
   else{dn=i-sd+1;ds=`${y}-${pad(m)}-${pad(dn)}`}
   const rs=dayRes(ds,st.calSvc).filter(r=>!r.provisional&&(r.status==='予約'||r.status==='来店'));
-  const free=freeTablesSim(ds,st.calSvc),cls=free<=0?'free-full':free<=2?'free-few':'free-ok';
-  html+=`<button type="button" class="calCell ${cls}${dim2?' dim':''}${ds===today()?' today':''}" data-d="${ds}"><span class="d">${dn}</span><br>${rs.length}組 ${rs.reduce((a,r)=>a+(+r.people||0),0)}名<br><span class="free">空き ${free}卓</span></button>`;
+  const free=freeTablesSim(ds,st.calSvc),cls=free<=0?'free-full':free<=2?'free-few':'free-ok',ov=hasOverlap(ds,st.calSvc);
+  html+=`<button type="button" class="calCell ${cls}${ov?' ov':''}${dim2?' dim':''}${ds===today()?' today':''}" data-d="${ds}"><span class="d">${dn}</span><br>${rs.length}組 ${rs.reduce((a,r)=>a+(+r.people||0),0)}名<br><span class="free">${free<=0?'満席':'空き '+free+'卓'}</span>${ov?'<br><span class="ovb">⚠被り</span>':''}</button>`;
   if(i>=sd+dim&&(i+1)%7===0&&i>34)break;
  }
  $('#calGrid').innerHTML=html;
@@ -1178,7 +1192,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261218e32';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e33';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1245,7 +1259,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261218e32';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e33';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1325,6 +1339,21 @@ body[data-tab="floor"] .ftools h2{font-size:15px!important}
 #cards .card{flex:1 1 0!important;min-width:0!important;display:block!important;padding:7px 4px!important;text-align:center!important}
 #cards .card span{display:block!important;font-size:11px!important;white-space:nowrap!important;color:var(--sub)!important}
 #cards .card b{display:block!important;font-size:19px!important;line-height:1.15!important}
+</style>
+
+<style id="e33">
+/* e33: compact month calendar + fullness colours + overlap badge */
+.calGrid{gap:4px!important}
+.calDow{font-size:11px!important;padding:2px 0!important}
+.calCell{min-height:56px!important;padding:4px!important;font-size:11px!important;line-height:1.4!important;border-radius:8px!important}
+.calCell .d{font-size:15px!important}
+.calCell .free{font-size:11px!important}
+.calCell.free-ok{background:#e9f7ee!important}
+.calCell.free-few{background:#fef3c7!important}
+.calCell.free-full{background:#fee2e2!important}
+.calCell.free-full .free{color:#b91c1c!important}
+.calCell .ovb{display:inline-block;background:#dc2626;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;line-height:1.5}
+.calHead{margin:6px 0!important}
 </style>
 </body>
 </html>
