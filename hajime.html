@@ -457,9 +457,10 @@ const memoOf=n=>{let t=String(n||'').replace(/≪[^≫]*≫/g,'').replace(/お�
 const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r.source);const et=endT(r);const al=alertOf(r.note);const dc=!pts?discOf(r.note):null;const memo=memoOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><span class="l1"><b>${esc(r.time)}${et?'〜'+et:''}</b>${s.v?`<span class="repN">${s.v+1}回目</span>`:''}<i>${esc(r.people)}名</i></span><span class="l2"><span class="nm">${esc(r.name)}</span>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}</span><span class="l3">${r.phone?`<i class="ph">${esc(r.phone)}</i>`:'<i class="ph"></i>'}${smk?`<i class="smk">${smk}</i>`:''}</span>${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${al?`<i class="alrt">${esc(al)}</i>`:''}${dc?`<i class="pts">${esc(dc)}</i>`:''}${memo?`<span class="l4">${esc(memo)}</span>`:''}</button>`};
  const _cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));
 const _csFor=tid=>rs.filter(r=>r.status!=='キャンセル'&&_cov(r)&&rtabs(r).includes(tid));
-const _chipsFor=(cs,inside)=>cs.length?cs.map(r=>inside(r)?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>';
+const _stub=r=>'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>';
+const _chipsFor=(cs,inside)=>cs.length?cs.map(r=>inside(r)?chip(r):_stub(r)).join(''):'<span class="none">予約なし</span>';
 const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[2,1],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2));
-const _joinCls={};const _joinHide={};
+const _joinCls={};const _joinHide={};const _joinDir={};
 const _vgroups=_COLS.map(c=>{
  const groups=new Map();
  if(!st.edit&&!st.moving&&!st.linking){
@@ -476,10 +477,17 @@ if(!st.edit&&!st.moving&&!st.linking){
  for(const r of rs){if(r.status==='キャンセル'||!_cov(r))continue;const tabs=rtabs(r);if(tabs.length!==2)continue;
   const pa=pos[tabs[0]],pb=pos[tabs[1]];if(!pa||!pb||groupedIds.has(tabs[0])||groupedIds.has(tabs[1]))continue;
   if(pa.k===pb.k&&Math.abs(pa.c-pb.c)===1){const lt=pa.c<pb.c?tabs[0]:tabs[1],rt=pa.c<pb.c?tabs[1]:tabs[0];_joinCls[lt]='joinR';_joinCls[rt]='joinL';
-   const sub=pa.c<pb.c?tabs[1]:tabs[0],main=pa.c<pb.c?tabs[0]:tabs[1];if(r.table===sub){(_joinHide[sub]=_joinHide[sub]||new Set()).add(r.id)}else if(r.table===main){(_joinHide[sub]=_joinHide[sub]||new Set()).add(r.id)}}}
+   const sub=r.table===lt?rt:lt;(_joinHide[sub]=_joinHide[sub]||new Set()).add(r.id);
+   const distinct=new Set([..._csFor(lt),..._csFor(rt)].map(x=>x.id));
+   if(distinct.size===1)_joinDir[r.id]=r.table===lt?'R':'L'}}
 }
-const _box=t=>{if(!t)return'';const hide=_joinHide[t.id];const cs=_csFor(t.id).filter(r=>!(hide&&hide.has(r.id)&&r.table!==t.id));return `<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}${_joinCls[t.id]?' '+_joinCls[t.id]:''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':_chipsFor(cs,r=>r.table===t.id)}</div>`};
-const _gbox=g=>`<div class="tbgroup" style="flex:${g.tables.length} 1 0">${g.tables.map(t=>{const cs=_csFor(t.id).filter(r=>r.id!==g.res.id||t.id===g.res.table);return `<div class="tb inner" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${cs.length?_chipsFor(cs,r=>r.table===t.id):''}</div>`}).join('')}</div>`;
+const _chipFor=(r,tid)=>{if(r.table!==tid)return _stub(r);const d=_joinDir[r.id];return d?chip(r).replace('class="ch','class="ch wide wide'+d+'"'):chip(r)};
+const _box=t=>{if(!t)return'';const hide=_joinHide[t.id];const cs=_csFor(t.id).filter(r=>!(hide&&hide.has(r.id)&&r.table!==t.id));return `<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}${_joinCls[t.id]?' '+_joinCls[t.id]:''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(cs.length?cs.map(r=>_chipFor(r,t.id)).join(''):'<span class="none">予約なし</span>')}</div>`};
+const _gbox=g=>{
+ const distinct=new Set();g.tables.forEach(t=>_csFor(t.id).forEach(r=>distinct.add(r.id)));
+ const head=t=>`<div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>`;
+ if(distinct.size===1)return `<div class="tbgroup solo" style="flex:${g.tables.length} 1 0">${g.tables.map(t=>`<div class="tb inner" data-t="${esc(t.id)}">${head(t)}</div>`).join('')}${chip(g.res).replace('class="ch','class="ch big"')}</div>`;
+ return `<div class="tbgroup" style="flex:${g.tables.length} 1 0">${g.tables.map(t=>{const cs=_csFor(t.id).filter(r=>r.id!==g.res.id||t.id===g.res.table);return `<div class="tb inner" data-t="${esc(t.id)}">${head(t)}${cs.length?_chipsFor(cs,r=>r.table===t.id):''}</div>`}).join('')}</div>`};
 const _colHtml=(c,ci)=>{
  const groups=_vgroups[ci];
  let out='';let i=0;
@@ -1249,7 +1257,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261219e45';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e46';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1316,7 +1324,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261219e45';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e46';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1470,6 +1478,17 @@ fix();addEventListener('pageshow',fix);addEventListener('orientationchange',func
 .tbgroup{display:flex;flex-direction:column;border:2px solid var(--fire);background:#eef7ee;border-radius:12px;padding:3px;min-height:0;overflow:hidden}
 .tbgroup .tb.inner{flex:1;border:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;min-height:0}
 .tbgroup .tb.inner + .tb.inner{border-top:1.5px dashed #9db89d!important}
+</style>
+
+<style id="e46">
+/* e46: the reservation's white card itself stretches across the linked tables */
+.tbgroup{position:relative}
+.tbgroup .tb.inner .tn{position:relative;z-index:2}
+.tbgroup .ch.big{position:absolute;left:5px;right:5px;top:31px;bottom:5px;width:auto!important;z-index:1}
+.tb.joinR,.tb.joinL{overflow:visible!important}
+.ch.wide{position:relative;z-index:5}
+.ch.wideR{width:calc(200% + 24px)!important}
+.ch.wideL{width:calc(200% + 24px)!important;margin-left:calc(-100% - 24px)}
 </style>
 </body>
 </html>
