@@ -859,19 +859,21 @@ function customers(){
  return Object.values(m);
 }
 function openHist(){
- let f='all',q='';
+ let f='all',q='',hd='';
  sheet(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>顧客・過去の予約</h3><button class="btn" data-x>閉じる</button></div>
- <input id="hq" type="search" placeholder="名前・電話番号で探す">
+ <div style="display:flex;gap:6px;align-items:center"><input id="hq" type="search" placeholder="名前・電話番号で探す" style="flex:1;min-width:0"><input id="hd" type="date" aria-label="日付で探す" style="flex:0 1 150px;min-width:0"></div>
  <div class="chips" id="hf"><button data-f="all" class="on">すべて</button><button data-f="rep">リピーター</button><button data-f="ns">ドタキャン</button><button data-f="cp">クレーム</button></div>
- <div id="hl"></div><p class="note">名前と電話番号が両方一致したら同じお客様として数えます。過ぎた日の予約で「ドタキャン」「キャンセル」以外は来店として数えます。</p>`);
+ <div id="hl"></div><p class="note">名前と電話番号が両方一致したら同じお客様として数えます。過ぎた日の予約で「ドタキャン」「キャンセル」以外は来店として数えます。日付を選ぶと、その日に予約・来店したお客様だけに絞れます（古い日は最終来店日で判定します）。</p>`);
  const draw=()=>{const qd=digits(q),qn=normName(q);
   let cs=customers().filter(c=>f==='all'||(f==='rep'&&c.v>=2)||(f==='ns'&&c.ns)||(f==='cp'&&c.cp));
   if(q)cs=cs.filter(c=>(qn&&normName(c.name).includes(qn))||(qd&&digits(c.phone).includes(qd)));
+  if(hd)cs=cs.filter(c=>c.last===hd||(c.list||[]).some(r=>r.date===hd)||(c.notes||[]).some(n=>n.indexOf(fmtD(hd))===0));
   cs.sort((a,b)=>(b.last||b.next).localeCompare(a.last||a.next));
   $('#hl').innerHTML=cs.length?cs.slice(0,300).map((c,i)=>`<div class="hrow"><span class="nm">${esc(c.name)}</span>${tel(c.phone)}
    <span class="ct">${c.v?`<span class="bdg ${c.v>=2?'f-rep':'f-ph'}">来店${c.v}回</span>`:''}${c.ns?`<span class="bdg f-ns">ドタキャン${c.ns}</span>`:''}${c.cp?`<span class="bdg f-cp">クレーム${c.cp}</span>`:''}${c.last?`<span class="bdg f-ph">最終 ${fmtD(c.last)}</span>`:''}${c.next?`<span class="bdg s-tel">次回 ${fmtD(c.next)}</span>`:''}</span>
    <span class="hist">${c.notes.length?'<b style="color:var(--warn)">'+c.notes.map(esc).join(' / ')+'</b><br>':''}${c.list.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6).map(r=>`${fmtD(r.date)} ${esc(r.time)} ${esc(r.people)}名 ${STAT[r.status]||''}`).join('　')}</span></div>`).join(''):'<div class="empty">該当するお客様はいません</div>'};
  $('#hq').oninput=e=>{q=e.target.value.trim();draw()};
+ $('#hd').onchange=e=>{hd=e.target.value;draw()};
  $('#hf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;document.querySelectorAll('#hf button').forEach(x=>x.classList.toggle('on',x===b));draw()};
  draw();
 }
@@ -1197,7 +1199,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261219e33';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e34';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1264,7 +1266,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261219e33';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e34';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1359,6 +1361,11 @@ body[data-tab="floor"] .ftools h2{font-size:15px!important}
 .calCell.free-full .free{color:#b91c1c!important}
 .calCell .ovb{display:inline-block;background:#dc2626;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;line-height:1.5}
 .calHead{margin:6px 0!important}
+</style>
+
+<style id="e34">
+/* e34: customer-history date search input sizing */
+#hd{font-size:16px;min-height:40px}
 </style>
 </body>
 </html>
