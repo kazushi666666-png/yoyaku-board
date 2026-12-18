@@ -344,13 +344,13 @@ const tbl=id=>L().tables.find(t=>t.id===id);
 /* ---------- 日付を過ぎた予約は顧客データに回す ---------- */
 const akey=r=>(digits(r.phone)||'n')+'_'+normName(r.name).replace(/[.#$\[\]\/]/g,'_');
 function purge(){
- const cut=today();let n=0;
+ const cut=addDays(today(),-10);let n=0;
  for(const r of RES()){if(r.date>=cut)continue;
   const k=akey(r),a=clone(DB.data.archive[k]||{name:r.name,phone:r.phone||'',visits:0,noshows:0,complaints:0,last:'',notes:[]});
   if(r.status==='ドタキャン')a.noshows++;else if(r.status!=='キャンセル'){a.visits++;if(r.date>a.last)a.last=r.date}
   if(r.complaint){a.complaints++;a.notes=[...(a.notes||[]),r.date+' '+(r.complaintNote||'')]}
   DB.set('archive/'+k,a);DB.set('reservations/'+r.id,null);n++}
- if(n)toast(`前日以前の予約${n}件を顧客データに移しました`);
+ if(n)toast(`10日を過ぎた予約${n}件を顧客データに移しました`);
 }
 
 /* ---------- 仮予約の期限切れ処理（スタッフ版から移植） ---------- */
@@ -1199,7 +1199,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261219e34';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e35';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1266,7 +1266,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261219e34';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e35';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1366,6 +1366,10 @@ body[data-tab="floor"] .ftools h2{font-size:15px!important}
 <style id="e34">
 /* e34: customer-history date search input sizing */
 #hd{font-size:16px;min-height:40px}
+</style>
+
+<style id="e35">
+/* e35: past reservations are kept 10 days before moving to customer history (purge cutoff change) */
 </style>
 </body>
 </html>
