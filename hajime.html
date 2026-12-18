@@ -344,13 +344,13 @@ const tbl=id=>L().tables.find(t=>t.id===id);
 /* ---------- 日付を過ぎた予約は顧客データに回す ---------- */
 const akey=r=>(digits(r.phone)||'n')+'_'+normName(r.name).replace(/[.#$\[\]\/]/g,'_');
 function purge(){
- const cut=addDays(today(),-10);let n=0;
+ const cut=addDays(today(),-30);let n=0;
  for(const r of RES()){if(r.date>=cut)continue;
   const k=akey(r),a=clone(DB.data.archive[k]||{name:r.name,phone:r.phone||'',visits:0,noshows:0,complaints:0,last:'',notes:[]});
   if(r.status==='ドタキャン')a.noshows++;else if(r.status!=='キャンセル'){a.visits++;if(r.date>a.last)a.last=r.date}
   if(r.complaint){a.complaints++;a.notes=[...(a.notes||[]),r.date+' '+(r.complaintNote||'')]}
   DB.set('archive/'+k,a);DB.set('reservations/'+r.id,null);n++}
- if(n)toast(`10日を過ぎた予約${n}件を顧客データに移しました`);
+ if(n)toast(`30日を過ぎた予約${n}件を顧客データに移しました`);
 }
 
 /* ---------- 仮予約の期限切れ処理（スタッフ版から移植） ---------- */
@@ -490,9 +490,20 @@ function maybeProvPopup(){
 /* 本日の電話予約パネル */
 function renderPhoneToday(){
  const el=$('#phoneToday');if(!el)return;
+ const prow=(r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span>${provB(r)}<span class="ptSub">受付：${esc(r.staff||'未記録')}</span></button>`};
  const items=RES().filter(r=>r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()).sort((a,b)=>createdMs(a)-createdMs(b));
- el.hidden=!items.length;if(!items.length){el.innerHTML='';const _pl0=$('#phoneList');if(_pl0)_pl0.innerHTML='<div class="empty">本日の電話予約はまだありません</div>';return}
- el.innerHTML=`<div class="ptHead">本日の電話予約（今日受けた分）${items.length}件</div>`+items.map((r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span>${provB(r)}<span class="ptSub">受付：${esc(r.staff||'未記録')}</span></button>`}).join('');const _pl=$('#phoneList');if(_pl)_pl.innerHTML=el.innerHTML;
+ el.hidden=!items.length;
+ el.innerHTML=items.length?`<div class="ptHead">本日の電話予約（今日受けた分）${items.length}件</div>`+items.map(prow).join(''):'';
+ const _pl=$('#phoneList');
+ if(_pl){
+  const all=RES().filter(r=>r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)).sort((a,b)=>createdMs(b)-createdMs(a));
+  if(!all.length)_pl.innerHTML='<div class="empty">電話予約はまだありません</div>';
+  else{
+   const groups={},order=[];
+   for(const r of all){const ds=ymd(new Date(createdMs(r)));if(!groups[ds]){groups[ds]=[];order.push(ds)}groups[ds].push(r)}
+   _pl.innerHTML=order.map(ds=>{const g=groups[ds].sort((a,b)=>createdMs(a)-createdMs(b));const head=ds===today()?`本日の電話予約（今日受けた分）${g.length}件`:`${fmtD(ds)}に受けた電話予約 ${g.length}件`;return `<div class="ptHead">${head}</div>`+g.map(prow).join('')}).join('');
+  }
+ }
 }
 /* 空き状況カレンダー */
 function freeTablesSim(d,s){
@@ -1199,7 +1210,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261219e35';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261219e36';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1266,7 +1277,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261219e35';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261219e36';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1369,7 +1380,12 @@ body[data-tab="floor"] .ftools h2{font-size:15px!important}
 </style>
 
 <style id="e35">
-/* e35: past reservations are kept 10 days before moving to customer history (purge cutoff change) */
+/* e35: past reservations are kept 30 days before moving to customer history (purge cutoff change) */
+</style>
+
+<style id="e36">
+/* e36: phone-reservation tab keeps past days grouped by received date; retention now 30 days */
+#vPhone .ptHead{margin-top:14px}
 </style>
 </body>
 </html>
