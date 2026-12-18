@@ -450,7 +450,7 @@ const memoOf=n=>{let t=String(n||'').replace(/≪[^≫]*≫/g,'').replace(/お�
 const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r.source);const et=endT(r);const al=alertOf(r.note);const dc=!pts?discOf(r.note):null;const memo=memoOf(r.note);return `<button class="ch${s.v?' rep':''}${s.cp?' cp':''}${r.status==='来店'?' done':''}${r.status==='ドタキャン'?' ns':''}" data-r="${esc(r.id)}"><span class="l1"><b>${esc(r.time)}${et?'〜'+et:''}</b><i>${esc(r.people)}名</i></span><span class="l2"><span class="nm">${esc(r.name)}</span>${r.provisional?' <span class="bdg f-prov">仮予約</span>':''}${r.timeChange?' <i class="tc2">時間変更済み</i>':''}</span><span class="l3">${r.phone?`<i class="ph">${esc(r.phone)}</i>`:'<i class="ph"></i>'}${smk?`<i class="smk">${smk}</i>`:''}</span>${pts?`<i class="pts">ポイント利用 ${esc(pts)}円分</i>`:''}${al?`<i class="alrt">${esc(al)}</i>`:''}${dc?`<i class="pts">${esc(dc)}</i>`:''}${memo?`<span class="l4">${esc(memo)}</span>`:''}</button>`};
  const _box=t=>t?`<div class="tb${st.edit?' ed':''}${st.moving?' tgt':''}" data-t="${esc(t.id)}"><div class="tn"><span>${esc(t.name)}卓</span><small>定員${esc(t.cap)}名</small></div>${st.edit?'':(()=>{const cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));const cs=rs.filter(r=>r.status!=='キャンセル'&&cov(r)&&rtabs(r).includes(t.id));return cs.length?cs.map(r=>r.table===t.id?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>'})()}</div>`:'';const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[2,1],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2));$('#floor').innerHTML=_COLS.map(c=>`<div class="fcol">${c.map(n=>Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n])).join('')}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
- $('#mvBar').innerHTML=st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
+ $('#mvBar').innerHTML=st.linking?`<div class="mv"><span>${esc(DB.data.reservations[st.linking]?.name)} 様の連結：${(DB.data.reservations[st.linking]?rtabs(DB.data.reservations[st.linking]):[]).map(t=>esc(tbl(t)?.name||'')).join('・')||'なし'}卓（連結する卓をタップ／もう一度タップで外す）</span><button class="btn" id="lkX">完了</button></div>`:st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
  {let phoneSeq=0;
  $('#list').innerHTML=rs.length?rs.map(r=>{const s=SS.get(r.id),t=tbl(r.table);const isPh=r.source==='電話';if(isPh)phoneSeq++;return `<button class="row${r.status==='キャンセル'||r.status==='ドタキャン'?' x':''}" data-r="${esc(r.id)}">
   <span class="t">${isPh?`<span class="seq">${phoneSeq}</span>`:''}${esc(r.time)}</span><span class="n">${esc(r.name)}<small>${esc(r.people)}名</small></span><span class="tb2">${r.table?esc(tname(r)):'未割当'}</span>
@@ -558,6 +558,7 @@ $('#bNew').onclick=()=>openForm();
 $('#bImp').onclick=openImport;$('#bHist').onclick=openHist;$('#bSet').onclick=openSet;
 document.addEventListener('click',e=>{const id=e.target.id;
  if(id==='mvX'){st.moving=null;render()}
+ if(id==='lkX'){st.linking=null;render()}
  if(id==='edX'){st.edit=false;render()}
  if(id==='addT'){const ts=L().tables;const n=ts.length+1;ts.push({id:'t'+uid(),name:String(n),cap:4,x:40,y:40,w:16,h:20});DB.set('layout',L());render()}
  if(id==='toUna'){DB.set(`reservations/${st.moving}/table`,null);DB.set(`reservations/${st.moving}/tables`,null);DB.set(`reservations/${st.moving}/pinned`,true);st.moving=null;render()}
@@ -569,6 +570,8 @@ $('#una').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b
 $('#floor').addEventListener('click',e=>{
  if(st.edit)return;
  const tb=e.target.closest('.tb');
+ if(st.linking&&tb){linkToggle(st.linking,tb.dataset.t);return}
+ if(st.linking)return;
  if(st.moving&&tb){moveTo(st.moving,tb.dataset.t);return}
  const c=e.target.closest('[data-r]');if(c)openDetail(c.dataset.r);
 });
@@ -578,6 +581,15 @@ function moveTo(rid,tid){
  const clash=RES().some(x=>x.id!==rid&&rtabs(x).includes(tid)&&x.date===r.date&&x.status!=='キャンセル'&&t0<toMin(x.time)+stayOf(x)&&toMin(x.time)<t0+len);
  DB.set(`reservations/${rid}/history`,[...(r.history||[]),{at:Date.now(),msg:'席 '+(r.table?tname(r):'未割当')+'→'+t.name}]);DB.set(`reservations/${rid}/table`,tid);DB.set(`reservations/${rid}/tables`,null);DB.set(`reservations/${rid}/pinned`,true);st.moving=null;
  toast(clash?`${t.name}卓に移動（時間が重なっている予約があります）`:(+r.people>+t.cap?`${t.name}卓に移動（定員${t.cap}名を超えています）`:`${t.name}卓に移動しました`));render();
+}
+function linkToggle(rid,tid){
+ const r=DB.data.reservations[rid];if(!r||!tbl(tid))return;
+ let tabs=rtabs(r).slice();
+ if(tabs.includes(tid)){if(tabs.length<=1){toast('最低1卓は残してください');return}tabs=tabs.filter(x=>x!==tid)}
+ else tabs.push(tid);
+ DB.set(`reservations/${rid}/history`,[...(r.history||[]),{at:Date.now(),msg:'連結 '+(tabs.map(t=>tbl(t)?.name||'').join('・')||'なし')}]);
+ DB.set(`reservations/${rid}/table`,tabs[0]);DB.set(`reservations/${rid}/tables`,tabs.length>1?tabs:null);DB.set(`reservations/${rid}/pinned`,true);
+ render();
 }
 /* === 2026-12-17 edit 10: phone-tab rows, 22:15 notice, drag&drop (in-block) === */
 (function(){
@@ -710,11 +722,12 @@ function openDetail(id){
  <h3 style="margin-top:16px">状態</h3><div class="chips" id="stc">${Object.keys(STAT).map(k=>`<button data-k="${k}" class="${r.status===k?'on':''}">${STAT[k]}</button>`).join('')}</div>
  <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin-top:8px"><input type="checkbox" id="cpk" style="width:24px;height:24px" ${r.complaint?'checked':''}> この来店でクレームがあった</label>
  <textarea id="cpn" rows="2" placeholder="クレーム内容（次回の謝罪用）" style="margin-top:6px" ${r.complaint?'':'hidden'}>${esc(r.complaintNote||'')}</textarea>
- <div class="acts"><button class="btn pri" id="dMv">席を移動</button><button class="btn" id="dEd">編集</button><button class="btn" id="dProv">${r.provisional?'本予約にする':'仮予約にする'}</button><button class="btn dan" id="dDel">削除</button></div>`);
+ <div class="acts"><button class="btn pri" id="dMv">席を移動</button><button class="btn" id="dLk">連結する</button><button class="btn" id="dEd">編集</button><button class="btn" id="dProv">${r.provisional?'本予約にする':'仮予約にする'}</button><button class="btn dan" id="dDel">削除</button></div>`);
  $('#stc').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k!==r.status)DB.set(`reservations/${id}/history`,[...(r.history||[]),{at:Date.now(),msg:'状態 '+(STAT[r.status]||r.status)+'→'+(STAT[b.dataset.k]||b.dataset.k)}]);DB.set(`reservations/${id}/status`,b.dataset.k);openDetail(id);render()};
  $('#cpk').onchange=e=>{DB.set(`reservations/${id}/complaint`,e.target.checked);$('#cpn').hidden=!e.target.checked;render()};
  $('#cpn').onchange=e=>DB.set(`reservations/${id}/complaintNote`,e.target.value.trim());
  $('#dMv').onclick=()=>{close();st.edit=false;st.date=r.date;st.svc=svcOf(r.time);st.moving=id;render();$('#floor').scrollIntoView({behavior:'smooth',block:'center'})};
+ $('#dLk').onclick=()=>{close();st.edit=false;st.date=r.date;st.svc=svcOf(r.time);st.moving=null;st.linking=id;render();$('#floor').scrollIntoView({behavior:'smooth',block:'center'})};
  $('#dEd').onclick=()=>openForm(id);
  $('#dProv').onclick=()=>{if(r.provisional){if(!String(r.name||'').trim()||!digits(r.phone)){toast('名前と電話番号がそろっていないため本予約にできません');return}DB.set(`reservations/${id}/provisional`,false);DB.set(`reservations/${id}/phoneUnconfirmed`,false);close();render();toast('本予約にしました')}else{DB.set(`reservations/${id}/provisional`,true);DB.set(`reservations/${id}/table`,null);DB.set(`reservations/${id}/tables`,null);DB.set(`reservations/${id}/pinned`,false);close();render();toast('仮予約にしました（席割りは外れました）')}};
  $('#dDel').onclick=e=>{if(e.target.dataset.ok){DB.set('trash/'+id,{...r,deletedAt:Date.now(),trashReason:'手動で削除'});DB.set('reservations/'+id,null);close();render();toast('削除しました（設定の「削除した予約」から30日間は戻せます）')}else{e.target.dataset.ok=1;e.target.textContent='本当に削除する'}};
@@ -1170,7 +1183,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261217e28';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261218e29';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1237,7 +1250,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261217e28';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261218e29';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
