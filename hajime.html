@@ -96,6 +96,7 @@ header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
 <div id="cards"></div>
 <div id="warn" hidden></div>
 <div id="warnP" hidden></div>
+<div id="warnBusy" hidden></div>
 <div id="phoneToday" hidden></div>
 <div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="hist">顧客履歴</button></div>
 
@@ -154,6 +155,11 @@ section[hidden]{display:none}
 #warnP .big{font-size:19px;font-weight:800}
 #warnP .staffName{font-size:24px;font-weight:800;text-decoration:underline;color:#b42318}
 #warnP .delWarn{color:#b42318;font-weight:800}
+#warnBusy{background:#fff1f0;color:#7a1616;border:2px solid var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700}
+#warnBusy .wbH{display:block;font-size:17px;font-weight:800;color:var(--warn)}
+#warnBusy .wbL{display:block;margin-top:3px}
+body[data-tab="floor"] #warnBusy{font-size:13px;padding:7px 9px;line-height:1.35}
+body[data-tab="floor"] #warnBusy .wbH{font-size:15px}
 .shake{display:inline-block;animation:shk .5s infinite}
 @keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 #phoneToday{background:var(--panel);border:1.5px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;padding:8px 12px;margin:8px 0}
@@ -445,7 +451,7 @@ function render(){
  const wu=weekUnassigned();window._wu=wu;
  $('#warn').hidden=!wu.length;
  if(wu.length)$('#warn').textContent=`⚠ 1週間以内に席を割り当てできない予約が ${wu.length}件 あります（タップで確認）`;
- renderWarnP();renderPhoneToday();
+ renderWarnP();renderWarnBusy();renderPhoneToday();
  const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
  $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
  $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';document.body.dataset.tab=st.tab;
@@ -506,6 +512,33 @@ function renderWarnP(){
  el.hidden=!items.length;if(!items.length){el.innerHTML='';return}
  const names=[...new Set(items.map(r=>r.staff||'未記録'))];
  el.innerHTML=`<span class="shake">⚠</span> <span class="big">解決してますか？？</span> 担当：<span class="staffName">${esc(names.join('・'))}</span> さん、<span class="big">まだ未解決ですよ！！</span>（仮予約 ${items.length}件）タップで確認 <span class="delWarn">仮予約は1週間前までに解決しないと自動で削除されてしまいますよ！！</span>`;
+}
+
+function renderWarnBusy(){
+ const el=$('#warnBusy');if(!el)return;
+ if(st.date<today()){el.hidden=true;el.innerHTML='';return}
+ const rs=dayRes(st.date,st.svc).filter(r=>(r.status==='予約'||r.status==='来店')&&!r.provisional);
+ const lines=[];
+ if(rs.length>=6)lines.push('この'+(st.svc==='lunch'?'ランチ':'ディナー')+'は '+rs.length+'組 入っています');
+ const byT={};
+ rs.forEach(r=>{rtabs(r).forEach(t=>{(byT[t]=byT[t]||[]).push(r)})});
+ Object.keys(byT).forEach(tid=>{
+  const arr=byT[tid].slice().sort((a,b)=>toMin(a.time)-toMin(b.time));
+  for(let i=1;i<arr.length;i++){
+   const pv=arr[i-1],nx=arr[i];if(pv===nx)continue;
+   const gap=toMin(nx.time)-(toMin(pv.time)+stayOf(pv));
+   const tn=esc(tbl(tid)?.name||'')+'卓';
+   if(gap<0)lines.push(tn+'：'+esc(pv.time)+' '+esc(pv.name)+'様 と '+esc(nx.time)+' '+esc(nx.name)+'様 の時間が被っています');
+   else if(gap<30)lines.push(tn+'：'+esc(pv.time)+' '+esc(pv.name)+'様 の次が '+esc(nx.time)+' '+esc(nx.name)+'様 で、間隔が'+gap+'分しかありません');
+  }
+ });
+ rs.forEach(r=>{
+  const tabs=rtabs(r);if(tabs.length!==1)return;
+  const t=tbl(tabs[0]);if(!t)return;
+  if(t.cap>=6&&(+r.people||0)*2<=t.cap)lines.push(esc(t.name)+'卓（定員'+esc(t.cap)+'名）を '+esc(r.people)+'名 で使っています：'+esc(r.time)+' '+esc(r.name)+'様');
+ });
+ el.hidden=!lines.length;
+ el.innerHTML=lines.length?'<span class="wbH">⚠ 要注意（'+esc(fmtD(st.date))+' '+(st.svc==='lunch'?'ランチ':'ディナー')+'）</span>'+lines.map(l=>'<span class="wbL">'+l+'</span>').join(''):'';
 }
 function openProvList(){
  const items=RES().filter(r=>r.provisional&&r.status==='予約').sort((a,b)=>a.date.localeCompare(b.date)||toMin(a.time)-toMin(b.time));
@@ -1251,7 +1284,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261220e48';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261221e49';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1318,7 +1351,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261220e48';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261221e49';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
