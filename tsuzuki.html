@@ -98,7 +98,7 @@ header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
 <div id="warnP" hidden></div>
 <div id="warnBusy" hidden></div>
 <div id="phoneToday" hidden></div>
-<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="hist">顧客履歴</button></div>
+<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="warn">要注意<span id="warnCnt" class="wcnt" hidden></span></button><button data-tab="hist">顧客履歴</button></div>
 
 <style>
 .ftools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
@@ -160,6 +160,10 @@ section[hidden]{display:none}
 #warnBusy .wbL{display:block;margin-top:3px}
 body[data-tab="floor"] #warnBusy{font-size:13px;padding:7px 9px;line-height:1.35}
 body[data-tab="floor"] #warnBusy .wbH{font-size:15px}
+.wcnt{display:inline-flex;align-items:center;justify-content:center;background:var(--warn);color:#fff;border-radius:50%;min-width:1.4em;height:1.4em;font-size:12px;font-weight:800;margin-left:4px;padding:0 3px;vertical-align:middle}
+.wday{display:block;width:100%;text-align:left;background:#fff1f0;border:2px solid var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;color:#7a1616;font:inherit;font-weight:700;cursor:pointer}
+.wday .wdH{display:block;font-size:16px;font-weight:800;color:var(--warn)}
+.wday .wbL{display:block;margin-top:3px}
 .shake{display:inline-block;animation:shk .5s infinite}
 @keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 #phoneToday{background:var(--panel);border:1.5px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;padding:8px 12px;margin:8px 0}
@@ -218,6 +222,7 @@ body[data-tab="floor"] #warnBusy .wbH{font-size:15px}
 </style>
 <section id="vList"><div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div><div id="list"></div></section>
 <section id="vPhone" hidden><div id="phoneList"></div></section>
+<section id="vWarn" hidden><div id="warnList"></div></section>
 <section id="vCal" hidden>
 <div class="calHead"><button class="btn" id="calPrev">◀ 前月</button><span class="ym" id="calYm"></span><button class="btn" id="calNext">次月 ▶</button>
 <div class="seg" role="tablist"><button data-cs="lunch">ランチ</button><button data-cs="dinner">ディナー</button></div></div>
@@ -449,8 +454,10 @@ function render(){
  renderWarnP();renderWarnBusy();renderPhoneToday();
  const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
  $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
- $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';document.body.dataset.tab=st.tab;
+ $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';$('#vWarn').hidden=st.tab!=='warn';document.body.dataset.tab=st.tab;
  if(st.tab==='cal')renderCal();
+ if(st.tab==='warn')renderWarnTab();
+ {const _wc=$('#warnCnt');if(_wc){const _n=warnDays().length;_wc.hidden=!_n;_wc.textContent=_n}}
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===st.tab));
  const SS=new Map(rs.map(r=>[r.id,stats(r)]));
  const endT=r=>{const m=/^(\d{1,2}):(\d{2})/.exec(r.time||'');if(!m||!r.stay)return'';let t=(+m[1])*60+(+m[2])+(+r.stay);t%=1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};const smkOf=s=>({'食べログ':'食','ホットペッパー':'ホ','ぐるなび':'ぐ','電話':'電'})[s]||'';
@@ -509,12 +516,10 @@ function renderWarnP(){
  el.innerHTML=`<span class="shake">⚠</span> <span class="big">解決してますか？？</span> 担当：<span class="staffName">${esc(names.join('・'))}</span> さん、<span class="big">まだ未解決ですよ！！</span>（仮予約 ${items.length}件）タップで確認 <span class="delWarn">仮予約は1週間前までに解決しないと自動で削除されてしまいますよ！！</span>`;
 }
 
-function renderWarnBusy(){
- const el=$('#warnBusy');if(!el)return;
- if(st.date<today()){el.hidden=true;el.innerHTML='';return}
- const rs=dayRes(st.date,st.svc).filter(r=>(r.status==='予約'||r.status==='来店')&&!r.provisional);
+function busyWarns(d,s){
+ const rs=dayRes(d,s).filter(r=>(r.status==='予約'||r.status==='来店')&&!r.provisional);
  const lines=[];
- if(rs.length>=6)lines.push('この'+(st.svc==='lunch'?'ランチ':'ディナー')+'は '+rs.length+'組 入っています');
+ if(rs.length>=6)lines.push('この'+(s==='lunch'?'ランチ':'ディナー')+'は '+rs.length+'組 入っています');
  const byT={};
  rs.forEach(r=>{rtabs(r).forEach(t=>{(byT[t]=byT[t]||[]).push(r)})});
  Object.keys(byT).forEach(tid=>{
@@ -532,8 +537,25 @@ function renderWarnBusy(){
   const t=tbl(tabs[0]);if(!t)return;
   if(t.cap>=6&&(+r.people||0)*2<=t.cap)lines.push(esc(t.name)+'卓（定員'+esc(t.cap)+'名）を '+esc(r.people)+'名 で使っています：'+esc(r.time)+' '+esc(r.name)+'様');
  });
+ return lines;
+}
+function renderWarnBusy(){
+ const el=$('#warnBusy');if(!el)return;
+ if(st.date<today()){el.hidden=true;el.innerHTML='';return}
+ const lines=busyWarns(st.date,st.svc);
  el.hidden=!lines.length;
  el.innerHTML=lines.length?'<span class="wbH">⚠ 要注意（'+esc(fmtD(st.date))+' '+(st.svc==='lunch'?'ランチ':'ディナー')+'）</span>'+lines.map(l=>'<span class="wbL">'+l+'</span>').join(''):'';
+}
+function warnDays(){
+ const seen=new Map();
+ RES().forEach(r=>{if(r.date<today())return;if(r.status==='キャンセル'||r.status==='ドタキャン'||r.provisional)return;const s=svcOf(r.time);const k=r.date+'|'+s;if(!seen.has(k))seen.set(k,[r.date,s])});
+ return [...seen.values()].sort((a,b)=>a[0].localeCompare(b[0])||(a[1]===b[1]?0:a[1]==='lunch'?-1:1)).map(x=>({d:x[0],s:x[1],lines:busyWarns(x[0],x[1])})).filter(x=>x.lines.length);
+}
+function renderWarnTab(){
+ const el=$('#warnList');if(!el)return;
+ const days=warnDays();
+ el.innerHTML=days.length?days.map(x=>'<button class="wday" data-d="'+esc(x.d)+'" data-s="'+esc(x.s)+'"><span class="wdH">'+esc(fmtD(x.d))+'（'+'日月火水木金土'[new Date(x.d+'T00:00:00').getDay()]+'） '+(x.s==='lunch'?'ランチ':'ディナー')+'</span>'+x.lines.map(l=>'<span class="wbL">'+l+'</span>').join('')+'</button>').join(''):'<div class="empty">要注意の日はありません</div>';
+ el.querySelectorAll('.wday').forEach(b=>b.onclick=()=>{st.date=b.dataset.d;st.svc=b.dataset.s;st.tab='floor';render()});
 }
 function openProvList(){
  const items=RES().filter(r=>r.provisional&&r.status==='予約').sort((a,b)=>a.date.localeCompare(b.date)||toMin(a.time)-toMin(b.time));
@@ -1279,7 +1301,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261221e49';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261221e50';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1346,7 +1368,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261221e49';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261221e50';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
