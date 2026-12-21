@@ -524,6 +524,7 @@ function renderWarnP(){
 function busyWarns(d,s){
  const rs=dayRes(d,s).filter(r=>(r.status==='予約'||r.status==='来店')&&!r.provisional);
  const lines=[];
+ const fmtMin=m=>m>=60?Math.floor(m/60)+'時間'+(m%60?m%60+'分':''):m+'分';
  if(rs.length>=6)lines.push('この'+(s==='lunch'?'ランチ':'ディナー')+'は '+rs.length+'組 入っています');
  const byT={};
  rs.forEach(r=>{rtabs(r).forEach(t=>{(byT[t]=byT[t]||[]).push(r)})});
@@ -531,10 +532,10 @@ function busyWarns(d,s){
   const arr=byT[tid].slice().sort((a,b)=>toMin(a.time)-toMin(b.time));
   for(let i=1;i<arr.length;i++){
    const pv=arr[i-1],nx=arr[i];if(pv===nx)continue;
-   const gap=toMin(nx.time)-(toMin(pv.time)+stayOf(pv));
+   const avail=toMin(nx.time)-toMin(pv.time);
+   const lim=Math.min(stayOf(pv),stay(s));
    const tn=esc(tbl(tid)?.name||'')+'卓';
-   if(gap<0)lines.push(tn+'：'+esc(pv.time)+' '+esc(pv.name)+'様 と '+esc(nx.time)+' '+esc(nx.name)+'様 の時間が被っています');
-   else if(gap<30)lines.push(tn+'：'+esc(pv.time)+' '+esc(pv.name)+'様 の次が '+esc(nx.time)+' '+esc(nx.name)+'様 で、間隔が'+gap+'分しかありません');
+   if(avail<lim)lines.push(tn+'：'+esc(pv.time)+' '+esc(pv.name)+'様 は、次の予約が '+esc(nx.time)+' '+esc(nx.name)+'様 のため、滞在が'+fmtMin(avail)+'しかありません（標準は'+fmtMin(lim)+'です）');
   }
  });
  rs.forEach(r=>{
@@ -1306,7 +1307,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261221e51';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261221e52';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1373,7 +1374,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261221e51';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261221e52';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
