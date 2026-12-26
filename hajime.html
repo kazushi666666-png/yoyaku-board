@@ -291,8 +291,8 @@ const STAT={'予約':'予約中','来店':'来店済','ドタキャン':'ドタ�
 
 const DEF_SET={storeName:'焼肉はじめ',pwHash:'',lunchStart:'11:00',lunchEnd:'15:00',dinnerStart:'17:00',dinnerEnd:'23:00',stayLunch:60,stayDinner:120};
 const T=(id,name,cap,x,y,w,h)=>({id,name,cap,x,y,w,h});
-const DEF_LAYOUT={tables:[T('t1','1',8,3,45,22,52),T('t2','2',12,3,3,22,36),T('t3','3',4,30,70,18,26),T('t4','4',4,30,38,18,26),T('t5','5',4,30,6,18,26),T('t6','6',4,52,70,18,26),T('t7','7',4,52,38,18,26),T('t8','8',4,52,6,18,26),T('t9','9',6,74,68,22,29),T('t10','10',6,74,36,22,29),T('t11','11',6,74,4,22,29)]};
-const COMBOS=[['t1','t2'],['t4','t7'],['t5','t8']]; // 繋げて使える卓（自動割当で合体扱い）
+const DEF_LAYOUT={tables:[T('t1a','1奥',4,3,45,22,25),T('t1b','1手前',6,3,71,22,25),T('t2a','2奥',6,3,3,22,17),T('t2b','2手前',6,3,21,22,17),T('t3','3',4,30,70,18,26),T('t4','4',4,30,38,18,26),T('t5','5',4,30,6,18,26),T('t6','6',4,52,70,18,26),T('t7','7',4,52,38,18,26),T('t8','8',4,52,6,18,26),T('t9','9',6,74,68,22,29),T('t10','10',6,74,36,22,29),T('t11','11',6,74,4,22,29)]};
+const COMBOS=[['t1a','t1b'],['t2a','t2b'],['t2a','t2b','t1a','t1b'],['t4','t7'],['t5','t8']]; // 繋げて使える卓（自動割当で合体扱い）
 const COMBO_CAP={'t5+t8':10}; // 連結時の定員上書き（キー＝卓IDを+で連結）。未指定の連結は各卓定員の合計。5+8番は最大10名（2026-12-18ユーザー確定）
 const T10_FIX=(typeof STORE_ID!=='undefined'&&STORE_ID==='tsuzuki')?10:null; // つづき10番卓の正しい定員は10名（2026-12-17ユーザー確定）。レイアウト移行で使う
 const rtabs=r=>r.tables&&r.tables.length?r.tables:(r.table?[r.table]:[]);
@@ -344,6 +344,7 @@ const st={date:today(),svc:new Date().getHours()<16?'lunch':'dinner',moving:null
 let first=true,purged=false;
 let layMig=false;
 async function onData(){
+ {const _rs=DB.data.reservations;if(_rs)for(const k in _rs){const r=_rs[k];if(r&&typeof r==='object'&&r.id!==k)r.id=k}}
  if(!DB.data.layout)DB.set('layout',clone(DEF_LAYOUT));
  if(!layMig){layMig=true;if((DB.data.settings||{}).layoutV!==4){DB.set('layout',clone(DEF_LAYOUT));DB.set('settings/layoutV',4)}}
  if(!DB.data.settings)DB.set('settings',clone(DEF_SET));
@@ -432,8 +433,8 @@ function assign(d,s,full,dry){
  const singles=units.filter(u=>u.ids.length===1),combos=units.filter(u=>u.ids.length>1);
  const got=new Map();
  for(const r of todo){let u=null;const p=+r.people||1;const U=ids=>({ids,cap:ids.reduce((a,id)=>a+(+tbl(id).cap||0),0)});
-  if(p>=12&&p<=15)u=placeIn([U(['t2'])],r,3);
-  else if(p===7||p===8)u=placeIn([U(['t1'])],r,0)||placeIn([U(['t2'])],r,0)||placeIn([U(['t9']),U(['t10']),U(['t11'])],r,2);
+  if(p>=12&&p<=15)u=placeIn([U(['t2a','t2b'])],r,3);
+  else if(p===7||p===8)u=placeIn([U(['t1a','t1b'])],r,0)||placeIn([U(['t2a','t2b'])],r,0)||placeIn([U(['t9']),U(['t10']),U(['t11'])],r,2);
   else if(p===5||p===6)u=placeIn([U(['t9']),U(['t10']),U(['t11'])],r,0)||placeIn([U(['t3']),U(['t4']),U(['t5']),U(['t6']),U(['t7']),U(['t8'])],r,2);
   if(!u)for(const [us,bonus] of [[singles,0],[singles,2],[combos,0],[combos,2]]){u=placeIn(us,r,bonus);if(u)break}if(u)got.set(r.id,u)}
  let changed=0;const unassigned=[];
@@ -471,12 +472,12 @@ const chip=r=>{const s=SS.get(r.id);const pts=pointsOf(r.note);const smk=smkOf(r
  const _cov=r=>!st.ftime||(toMin(r.time)<=toMin(st.ftime)&&toMin(st.ftime)<toMin(r.time)+stayOf(r));
 const _csFor=tid=>rs.filter(r=>r.status!=='キャンセル'&&_cov(r)&&rtabs(r).includes(tid));
 const _chipsFor=(cs,inside)=>cs.length?cs.map(r=>inside(r)?chip(r):'<span class="ch lk">'+esc(r.time)+' '+esc(tbl(r.table)?.name||'')+'と連結</span>').join(''):'<span class="none">予約なし</span>';
-const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[[2,1],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2));
+const _TB={};L().tables.forEach(t=>_TB[t.id]=t);const _COLS=[['t2a','t2b','t1a','t1b'],[5,4,3],[8,7,6],[11,10,9]];const _used=new Set(_COLS.flat(2).map(n=>typeof n==='string'?n:'t'+n));
 const _joinCls={};const _joinHide={};const _joinPairs=[];
 const _vgroups=_COLS.map(c=>{
  const groups=new Map();
  if(!st.edit&&!st.moving&&!st.linking){
-  const singles=c.map(n=>Array.isArray(n)?null:_TB['t'+n]);
+  const singles=c.map(n=>Array.isArray(n)?null:_TB[typeof n==='string'?n:'t'+n]);
   for(const r of rs){if(r.status==='キャンセル'||!_cov(r))continue;const tabs=rtabs(r);if(tabs.length<2)continue;
    let i=0;while(i<singles.length){if(singles[i]&&tabs.includes(singles[i].id)){let j=i;while(j+1<singles.length&&singles[j+1]&&tabs.includes(singles[j+1].id))j++;
     if(j>i&&![...groups.values()].some(g=>g.tables.some(t=>tabs.includes(t.id))))groups.set(i,{end:j,tables:singles.slice(i,j+1),res:r});
@@ -485,7 +486,7 @@ const _vgroups=_COLS.map(c=>{
  return groups});
 if(!st.edit&&!st.moving&&!st.linking){
  const groupedIds=new Set();_vgroups.forEach(gm=>gm.forEach(g=>g.tables.forEach(t=>groupedIds.add(t.id))));
- const pos={};_COLS.forEach((c,ci)=>c.forEach((n,k)=>{if(!Array.isArray(n))pos['t'+n]={c:ci,k:k}}));
+ const pos={};_COLS.forEach((c,ci)=>c.forEach((n,k)=>{if(!Array.isArray(n))pos[typeof n==='string'?n:'t'+n]={c:ci,k:k}}));
  for(const r of rs){if(r.status==='キャンセル'||!_cov(r))continue;const tabs=rtabs(r);if(tabs.length!==2)continue;
   const pa=pos[tabs[0]],pb=pos[tabs[1]];if(!pa||!pb||groupedIds.has(tabs[0])||groupedIds.has(tabs[1]))continue;
   if(pa.k===pb.k&&Math.abs(pa.c-pb.c)===1){const lt=pa.c<pb.c?tabs[0]:tabs[1],rt=pa.c<pb.c?tabs[1]:tabs[0];_joinCls[lt]='joinR';_joinCls[rt]='joinL';_joinPairs.push([lt,rt])}}
@@ -498,9 +499,9 @@ const _colHtml=(c,ci)=>{
  let out='';let i=0;
  while(i<c.length){const g=groups.get(i);
   if(g){out+=_gbox(g);i=g.end+1;continue}
-  const n=c[i];out+=Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB['t'+n]);i++}
+  const n=c[i];out+=Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB[typeof n==='string'?n:'t'+n]);i++}
  return out};
-$('#floor').innerHTML=_COLS.map((c,ci)=>`<div class="fcol">${_colHtml(c,ci)}</div>`).join('')+L().tables.filter(t=>!_used.has(+t.id.slice(1))).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
+$('#floor').innerHTML=_COLS.map((c,ci)=>`<div class="fcol">${_colHtml(c,ci)}</div>`).join('')+L().tables.filter(t=>!_used.has(t.id)).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
  $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
  $('#mvBar').innerHTML=st.linking?`<div class="mv"><span>${esc(DB.data.reservations[st.linking]?.name)} 様の連結：${(DB.data.reservations[st.linking]?rtabs(DB.data.reservations[st.linking]):[]).map(t=>esc(tbl(t)?.name||'')).join('・')||'なし'}卓（連結する卓をタップ／もう一度タップで外す）</span><button class="btn" id="lkX">完了</button></div>`:st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
  {let phoneSeq=0;
@@ -1333,7 +1334,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261226e58';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261226e60';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1400,7 +1401,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261226e58';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261226e60';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
