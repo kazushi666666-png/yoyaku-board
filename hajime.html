@@ -195,7 +195,6 @@ body[data-tab="floor"] #warnBusy .wbH{font-size:15px}
 </style>
 <section id="vFloor" hidden>
 <div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div>
-<div class="tfilter"><label>指定時刻<input type="time" id="ftime" step="900"></label><button class="btn" id="fall">全時間</button><span class="note">指定時刻の時点で埋まっている卓だけ表示します</span></div>
 <div class="ftools">
   <h2>席の状況</h2>
   <button class="btn" id="bAuto">自動割当やり直し</button>
@@ -701,8 +700,6 @@ $('#dNext').onclick=()=>{st.date=addDays(st.date,1);render()};
 $('#dToday').onclick=()=>{st.date=today();render()};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{st.svc=b.dataset.s;render()});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='hist'){openHist();return}st.tab=b.dataset.tab;render()});
-$('#ftime').addEventListener('change',e=>{st.ftime=e.target.value||'';render()});
-$('#fall').onclick=()=>{st.ftime='';render()};
 $('#warn').onclick=openWeekUnassigned;
 $('#warnP').onclick=openProvList;
 $('#phoneToday').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
@@ -1347,7 +1344,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261227e63';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261228e64';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1414,7 +1411,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261227e63';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261228e64';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
