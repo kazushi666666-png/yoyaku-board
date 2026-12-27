@@ -98,7 +98,7 @@ header h1{font-size:24px;margin:0 auto 0 0;font-weight:800}
 <div id="warnP" hidden></div>
 <div id="warnBusy" hidden></div>
 <div id="phoneToday" hidden></div>
-<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="warn">要注意<span id="warnCnt" class="wcnt" hidden></span></button><button data-tab="hist">顧客履歴</button></div>
+<div class="tabs"><button data-tab="list">予約一覧</button><button data-tab="floor">席の状況</button><button data-tab="cal">空き状況</button><button data-tab="phone">本日の電話予約</button><button data-tab="net">本日のネット予約</button><button data-tab="warn">要注意<span id="warnCnt" class="wcnt" hidden></span></button><button data-tab="hist">顧客履歴</button></div>
 
 <style>
 .ftools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
@@ -222,6 +222,7 @@ body[data-tab="floor"] #warnBusy .wbH{font-size:15px}
 </style>
 <section id="vList"><div class="seg svc2" role="tablist"><button data-s="lunch">ランチ</button><button data-s="dinner">ディナー</button></div><div id="list"></div></section>
 <section id="vPhone" hidden><div id="phoneList"></div></section>
+<section id="vNet" hidden><div id="netList"></div></section>
 <section id="vWarn" hidden><div id="warnList"></div></section>
 <section id="vCal" hidden>
 <div class="calHead"><button class="btn" id="calPrev">◀ 前月</button><span class="ym" id="calYm"></span><button class="btn" id="calNext">次月 ▶</button>
@@ -457,10 +458,10 @@ function render(){
  const wu=weekUnassigned();window._wu=wu;
  $('#warn').hidden=!wu.length;
  if(wu.length)$('#warn').textContent=`⚠ 1週間以内に席を割り当てできない予約が ${wu.length}件 あります（タップで確認）`;
- renderWarnP();renderWarnBusy();renderPhoneToday();
+ renderWarnP();renderWarnBusy();renderPhoneToday();renderNetToday();
  const fi=$('#ftime');if(fi&&fi.value!==st.ftime)fi.value=st.ftime;
  $('#dow').textContent='（'+'日月火水木金土'[new Date(st.date+'T00:00:00').getDay()]+'）';
- $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';$('#vWarn').hidden=st.tab!=='warn';document.body.dataset.tab=st.tab;
+ $('#vList').hidden=st.tab!=='list';$('#vFloor').hidden=st.tab!=='floor';$('#vCal').hidden=st.tab!=='cal';$('#vPhone').hidden=st.tab!=='phone';$('#vNet').hidden=st.tab!=='net';$('#vWarn').hidden=st.tab!=='warn';document.body.dataset.tab=st.tab;
  if(st.tab==='cal')renderCal();
  if(st.tab==='warn')renderWarnTab();
  {const _wc=$('#warnCnt');if(_wc){const _n=warnDays().length;_wc.hidden=!_n;_wc.textContent=_n}}
@@ -502,7 +503,7 @@ const _colHtml=(c,ci)=>{
   const n=c[i];out+=Array.isArray(n)?`<div class="frowInCol">${n.map(m=>_box(_TB['t'+m])).join('')}</div>`:_box(_TB[typeof n==='string'?n:'t'+n]);i++}
  return out};
 $('#floor').innerHTML=_COLS.map((c,ci)=>`<div class="fcol">${_colHtml(c,ci)}</div>`).join('')+L().tables.filter(t=>!_used.has(t.id)).map(t=>`<div class="fcol">${_box(t)}</div>`).join('');
- $('#una').innerHTML=st.moving?`<button class="btn" id="toUna">未割当に戻す</button>`:(un.length?`<strong>未割当 ${un.length}件</strong>（入る卓がありません。タップして手動で移動）`+un.map(chip).join(''):'');
+ $('#una').innerHTML=st.moving?`<span class="unaT">未割り当て</span><button class="btn" id="toUna">未割当に戻す</button>`:`<span class="unaT">未割り当て ${un.length}件</span>`+(un.length?un.map(chip).join(''):`<span class="unaHint">卓の予約を長押ししてここまで引っ張ると、未割り当てに戻ります</span>`);
  $('#mvBar').innerHTML=st.linking?`<div class="mv"><span>${esc(DB.data.reservations[st.linking]?.name)} 様の連結：${(DB.data.reservations[st.linking]?rtabs(DB.data.reservations[st.linking]):[]).map(t=>esc(tbl(t)?.name||'')).join('・')||'なし'}卓（連結する卓をタップ／もう一度タップで外す）</span><button class="btn" id="lkX">完了</button></div>`:st.moving?`<div class="mv"><span>${esc(DB.data.reservations[st.moving]?.name)} 様の移動先の卓をタップ</span><button class="btn" id="mvX">やめる</button></div>`:st.edit?`<div class="mv"><span>卓をドラッグで移動・タップで名前/人数変更</span><span><button class="btn" id="addT">＋卓を追加</button> <button class="btn" id="edX">完了</button></span></div>`:'';
  {let phoneSeq=0;
  $('#list').innerHTML=rs.length?rs.map(r=>{const s=SS.get(r.id),t=tbl(r.table);const isPh=r.source==='電話';if(isPh)phoneSeq++;return `<button class="row${r.status==='キャンセル'||r.status==='ドタキャン'?' x':''}" data-r="${esc(r.id)}">
@@ -625,6 +626,16 @@ function renderPhoneToday(){
   }
  }
 }
+/* 本日のネット予約パネル */
+function renderNetToday(){
+ const _nl=$('#netList');if(!_nl)return;
+ const nrow=(r,i)=>{const d=new Date(createdMs(r));return `<button class="ptRow" data-r="${esc(r.id)}"><span class="ptNo">${i+1}</span><span class="ptSub">受付 ${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="ptWhen">${fmtD(r.date)} ${esc(r.time)}</span><span>${esc(r.name)} 様</span><span>${esc(r.people)}名</span><span class="ptSub">${esc(r.source||'')}</span>${provB(r)}</button>`};
+ const all=RES().filter(r=>r.source&&r.source!=='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)).sort((a,b)=>createdMs(b)-createdMs(a));
+ if(!all.length){_nl.innerHTML='<div class="empty">ネット予約はまだありません</div>';return}
+ const groups={},order=[];
+ for(const r of all){const ds=ymd(new Date(createdMs(r)));if(!groups[ds]){groups[ds]=[];order.push(ds)}groups[ds].push(r)}
+ _nl.innerHTML=order.map(ds=>{const g=groups[ds].sort((a,b)=>createdMs(a)-createdMs(b));const head=ds===today()?`本日のネット予約（今日入った分）${g.length}件`:`${fmtD(ds)}に入ったネット予約 ${g.length}件`;return `<div class="ptHead">${head}</div>`+g.map(nrow).join('')}).join('');
+}
 /* 空き状況カレンダー */
 function freeTablesSim(d,s){
  const sim=assign(d,s,false,true),got=sim.got||new Map(),evs=[];
@@ -740,6 +751,8 @@ function linkToggle(rid,tid){
 (function(){
   var pl=document.querySelector('#phoneList');
   if(pl)pl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
+  var nl=document.querySelector('#netList');
+  if(nl)nl.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)openDetail(b.dataset.r)});
   var dismissed=false;
   function pcount(){
     return RES().filter(function(r){return r.source==='電話'&&(r.status==='予約'||r.status==='来店')&&createdMs(r)&&ymd(new Date(createdMs(r)))===today()}).length;
@@ -1334,7 +1347,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261226e60';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261227e63';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1401,7 +1414,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261226e60';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261227e63';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1556,10 +1569,17 @@ fix();addEventListener('pageshow',fix);addEventListener('orientationchange',func
 .tbgroup .tb.inner{flex:1;border:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;min-height:0}
 .tbgroup .tb.inner + .tb.inner{border-top:1.5px dashed #9db89d!important}
 </style>
+<style id="e62">
+/* e62: unassigned area as a framed, always-visible drop zone at the bottom of the floor */
+.una{flex:none!important;margin-top:6px;border:2px dashed #b45309!important;background:#fffbeb;border-radius:12px;padding:6px 8px;min-height:52px}
+.una .unaT{font-weight:800;color:#92400e;font-size:13px;white-space:nowrap}
+.una .unaHint{color:#92400e;font-size:12px;opacity:.8}
+.una.dropHi{border-color:#dc2626!important;background:#fef2f2;box-shadow:0 0 0 3px #fecaca}
+</style>
 <style id="e57">
 /* e57: zoom control as a fixed bar at the very top of the page (outside the zoomed app),
    so the buttons always stay full size and easy to tap. Zoom applies to #app only. */
-#zoomCtl{display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#14532d;padding:6px 10px}
+#zoomCtl{display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#14532d;padding:6px 10px;position:sticky;top:0;z-index:60}
 #zoomCtl .zl{color:#fff;font-size:13px;font-weight:700;margin-right:auto}
 #zoomCtl button{width:46px;height:46px;border:none;border-radius:50%;background:#fff;color:#14532d;font-size:24px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
 #zoomCtl button:active{background:#d1fae5}
@@ -1568,13 +1588,19 @@ fix();addEventListener('pageshow',fix);addEventListener('orientationchange',func
 <script>
 /* e57: +/- zoom bar at the top; scales #app; saved per device in localStorage */
 (function(){var KEY='boardZoom';function get(){try{var z=parseFloat(localStorage.getItem(KEY));return (z>=0.5&&z<=1.2)?z:1}catch(e){return 1}}
-function apply(z){var a=document.getElementById('app');if(a)a.style.zoom=String(z);var v=document.querySelector('#zoomCtl .zv');if(v)v.textContent=Math.round(z*100)+'%'}
+function apply(z){var a=document.getElementById('app');if(a){a.style.zoom=String(z);if(z>1){a.style.setProperty('overflow','visible','important')}else{a.style.removeProperty('overflow')}}var v=document.querySelector('#zoomCtl .zv');if(v)v.textContent=Math.round(z*100)+'%'}
 function build(){if(document.getElementById('zoomCtl'))return;var d=document.createElement('div');d.id='zoomCtl';d.innerHTML='<span class="zl">\u8868\u793A\u306E\u5927\u304D\u3055</span><button type="button" id="zOut" aria-label="smaller">\u2212</button><span class="zv">100%</span><button type="button" id="zIn" aria-label="bigger">\uFF0B</button>';var a=document.getElementById('app');if(a&&a.parentNode)a.parentNode.insertBefore(d,a);else document.body.insertBefore(d,document.body.firstChild);var z=get();apply(z);
 d.querySelector('#zOut').onclick=function(){z=Math.max(0.5,Math.round((z-0.1)*10)/10);try{localStorage.setItem(KEY,String(z))}catch(e){}apply(z)};
 d.querySelector('#zIn').onclick=function(){z=Math.min(1.2,Math.round((z+0.1)*10)/10);try{localStorage.setItem(KEY,String(z))}catch(e){}apply(z)};
 d.querySelector('.zv').onclick=function(){z=1;try{localStorage.setItem(KEY,'1')}catch(e){}apply(z)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build()})();
 </script>
+<style id="e63">
+#vNet .ptHead{font-weight:800;color:var(--ok);font-size:17px;margin:14px 0 4px}
+#vNet .ptRow{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1.5px dashed var(--line);cursor:pointer;flex-wrap:wrap;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;font-size:16px;color:inherit}
+#vNet .ptWhen{font-weight:800}
+#vNet .ptSub{color:var(--sub);font-size:14px}
+</style>
 </body>
 </html>
 <script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="b6844e35-74d5-413d-a69e-13284eecd616" data-app-host="app.netlify.com" data-account-tier="personal"></script>
