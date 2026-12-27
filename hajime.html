@@ -826,7 +826,7 @@ function linkToggle(rid,tid){
   }
   function move(e){
     var p=(e.touches&&e.touches[0])||e;cx=p.clientX;cy=p.clientY;
-    if(drag){moveGhost(cx,cy);if(e.cancelable)e.preventDefault();return}
+    if(drag){moveGhost(cx,cy);if(e.cancelable)e.preventDefault();var H=window.innerHeight||0;if(cy>H-80)window.scrollBy(0,16);else if(cy<80)window.scrollBy(0,-16);if(drag)moveGhost(cx,cy);return}
     if(timer&&(Math.abs(cx-sx)>10||Math.abs(cy-sy)>10))clearPress();
   }
   function up(){if(drag){lpAt=Date.now();endDrag(true)}clearPress()}
@@ -1344,7 +1344,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261228e64';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261228e65';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1411,7 +1411,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261228e64';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261228e65';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1586,7 +1586,7 @@ fix();addEventListener('pageshow',fix);addEventListener('orientationchange',func
 /* e57: +/- zoom bar at the top; scales #app; saved per device in localStorage */
 (function(){var KEY='boardZoom';function get(){try{var z=parseFloat(localStorage.getItem(KEY));return (z>=0.5&&z<=1.2)?z:1}catch(e){return 1}}
 function apply(z){var a=document.getElementById('app');if(a){a.style.zoom=String(z);if(z>1){a.style.setProperty('overflow','visible','important')}else{a.style.removeProperty('overflow')}}var v=document.querySelector('#zoomCtl .zv');if(v)v.textContent=Math.round(z*100)+'%'}
-function build(){if(document.getElementById('zoomCtl'))return;var d=document.createElement('div');d.id='zoomCtl';d.innerHTML='<span class="zl">\u8868\u793A\u306E\u5927\u304D\u3055</span><button type="button" id="zOut" aria-label="smaller">\u2212</button><span class="zv">100%</span><button type="button" id="zIn" aria-label="bigger">\uFF0B</button>';var a=document.getElementById('app');if(a&&a.parentNode)a.parentNode.insertBefore(d,a);else document.body.insertBefore(d,document.body.firstChild);var z=get();apply(z);
+function build(){if(document.getElementById('zoomCtl'))return;var d=document.createElement('div');d.id='zoomCtl';d.innerHTML='<span class="zl">\u8868\u793A\u306E\u5927\u304D\u3055</span><button type="button" id="zOut" aria-label="smaller">\u2212</button><span class="zv">100%</span><button type="button" id="zIn" aria-label="bigger">\uFF0B</button>';var a=document.getElementById('app');if(a&&a.parentNode)a.parentNode.insertBefore(d,a);else document.body.insertBefore(d,document.body.firstChild);var z=get();if((window.innerWidth||999)<430&&z>1)z=1;apply(z);
 d.querySelector('#zOut').onclick=function(){z=Math.max(0.5,Math.round((z-0.1)*10)/10);try{localStorage.setItem(KEY,String(z))}catch(e){}apply(z)};
 d.querySelector('#zIn').onclick=function(){z=Math.min(1.2,Math.round((z+0.1)*10)/10);try{localStorage.setItem(KEY,String(z))}catch(e){}apply(z)};
 d.querySelector('.zv').onclick=function(){z=1;try{localStorage.setItem(KEY,'1')}catch(e){}apply(z)}}
