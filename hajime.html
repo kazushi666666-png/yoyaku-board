@@ -424,7 +424,7 @@ function assign(d,s,full,dry){
  const rs=dayRes(d,s).filter(r=>r.status!=='キャンセル'&&!r.provisional),busy={};
  const keep=r=>r.table&&tbl(r.table)&&(full?r.pinned:true);
  for(const r of rs)if(keep(r))for(const id of rtabs(r))(busy[id]||=[]).push({t:toMin(r.time),len:stayOf(r)});
- const todo=rs.filter(r=>!keep(r)).sort((a,b)=>toMin(a.time)-toMin(b.time)||(b.people||0)-(a.people||0));
+ const todo=rs.filter(r=>!keep(r)&&!(r.pinned&&!r.table)).sort((a,b)=>toMin(a.time)-toMin(b.time)||(b.people||0)-(a.people||0));
  const units=[...L().tables.map(t=>({ids:[t.id],cap:+t.cap})),...COMBOS.filter(c=>c.every(id=>tbl(id))).map(c=>({ids:c,cap:COMBO_CAP[c.join('+')]||c.reduce((a,id)=>a+(+tbl(id).cap||0),0)}))].sort((a,b)=>a.ids.length-b.ids.length||a.cap-b.cap);
  const placeIn=(us,r,bonus)=>{const t0=toMin(r.time),p=+r.people||1,rlen=stayOf(r);
   const u=us.find(u=>u.cap+bonus>=p&&u.ids.every(id=>!(busy[id]||[]).some(x=>t0<x.t+x.len&&x.t<t0+rlen)));
@@ -1344,7 +1344,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261228e65';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261228e67';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1411,7 +1411,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261228e65';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261228e67';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
@@ -1597,6 +1597,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #vNet .ptRow{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1.5px dashed var(--line);cursor:pointer;flex-wrap:wrap;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;font-size:16px;color:inherit}
 #vNet .ptWhen{font-weight:800}
 #vNet .ptSub{color:var(--sub);font-size:14px}
+</style>
+<style id="e66">
+/* e66: on every tab except the floor, let the app grow past one screen and let the page scroll.
+   #app was pinned to the viewport height with overflow hidden, so on phones at 100% the
+   reservation list was clipped at one screenful and could not be scrolled at all. */
+body:not([data-tab="floor"]) #app{height:auto!important;overflow:visible!important}
 </style>
 </body>
 </html>
