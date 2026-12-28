@@ -431,12 +431,14 @@ function assign(d,s,full,dry){
   if(u)for(const id of u.ids)(busy[id]||=[]).push({t:t0,len:rlen});
   return u||null};
  const singles=units.filter(u=>u.ids.length===1),combos=units.filter(u=>u.ids.length>1);
+ const T12=new Set(['t1a','t1b','t2a','t2b']);const is12=u=>u.ids.some(id=>T12.has(id));
+ const sN=singles.filter(u=>!is12(u)),s12=singles.filter(is12),cN=combos.filter(u=>!is12(u)),c12=combos.filter(is12);
  const got=new Map();
  for(const r of todo){let u=null;const p=+r.people||1;const U=ids=>({ids,cap:ids.reduce((a,id)=>a+(+tbl(id).cap||0),0)});
   if(p>=12&&p<=15)u=placeIn([U(['t2a','t2b'])],r,3);
   else if(p===7||p===8)u=placeIn([U(['t1a','t1b'])],r,0)||placeIn([U(['t2a','t2b'])],r,0)||placeIn([U(['t9']),U(['t10']),U(['t11'])],r,2);
   else if(p===5||p===6)u=placeIn([U(['t9']),U(['t10']),U(['t11'])],r,0)||placeIn([U(['t3']),U(['t4']),U(['t5']),U(['t6']),U(['t7']),U(['t8'])],r,2);
-  if(!u)for(const [us,bonus] of [[singles,0],[singles,2],[combos,0],[combos,2]]){u=placeIn(us,r,bonus);if(u)break}if(u)got.set(r.id,u)}
+  if(!u)for(const [us,bonus] of [[sN,0],[sN,2],[cN,0],[cN,2],[s12,0],[s12,2],[c12,0],[c12,2]]){u=placeIn(us,r,bonus);if(u)break}if(u)got.set(r.id,u)}
  let changed=0;const unassigned=[];
  for(const r of todo){const u=got.get(r.id);const nt=u?u.ids[0]:null,nts=u&&u.ids.length>1?[...u.ids]:null;
   if(!u)unassigned.push(r.id);
@@ -1344,7 +1346,7 @@ body[data-tab="floor"] #app{padding-bottom:96px!important}
 </style>
 <script>
 /* e16 self-update: if a newer build is live, reload once */
-(function(){var BID='20261228e67';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
+(function(){var BID='20261228e68';try{var last=+sessionStorage.getItem('bldchk')||0;if(Date.now()-last<120000)return;sessionStorage.setItem('bldchk',String(Date.now()));}catch(e){}
 fetch(location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(t.indexOf(BID)<0)location.reload();}).catch(function(){});})();
 </script>
 <script>
@@ -1411,7 +1413,7 @@ header .btn{flex:1 1 0!important;min-width:0!important;overflow:hidden!important
 </style>
 <script>
 /* e21: build stamp with live measurements (text inflation factor + width overflow) */
-(function(){var BID='20261228e67';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+(function(){var BID='20261228e68';function add(){if(document.getElementById('bstamp'))return;var p=document.createElement('div');p.textContent='あ';p.style.cssText='position:absolute;left:-9999px;top:0;font-size:20px;line-height:1;font-family:sans-serif';document.body.appendChild(p);var h=p.offsetHeight||20;p.remove();var fx=(h/20).toFixed(1);var over=document.documentElement.scrollWidth>window.innerWidth+2;var d=document.createElement('div');d.id='bstamp';d.textContent='版 '+BID+' 文字x'+fx+(over?' 幅あふれ':' 幅OK');d.style.cssText='text-align:center;font-size:10px;color:#7a8a7c;padding:2px 0 6px';var a=document.getElementById('app');if(a)a.appendChild(d);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 
 <style id="e22">
